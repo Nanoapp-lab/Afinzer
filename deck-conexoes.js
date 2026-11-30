@@ -4,6 +4,40 @@ const $ = id => document.getElementById(id);
 // A view perfis_app já aplica no Supabase as colunas visíveis ao Free e ao
 // Premium. Não buscar public.usuarios de terceiros para contornar essa regra.
 const PROFILE_SELECT = 'id,nome,mensagem_dia,cidade_atual,foto_url,fotos_perfil,idade_publica,is_online,genero,buscando,altura,cidade_natal,profissao,empresa,escolaridade,filhos,fumante,bebida,religiao,idiomas,hobbies,musica_atual,artista_atual';
+export const DECK_REFRESH_MS = 24 * 60 * 60 * 1000;
+const CATALOG_REFRESH_MS = 5 * 60 * 1000;
+
+// Perfis novos aparecem primeiro. Um perfil curtido ou passado so volta ao
+// Deck depois de 24h da ultima interacao, sem perder a curtida anterior.
+export function planDeckRenewal({ profiles = [], uid, outgoing = [], passes = [], blocked = new Set(), nowMs = Date.now() }) {
+  const latest = new Map();
+  const missingTimestamp = new Set();
+  for (const row of [...outgoing.map(item => ({ id: item.destinatario_id, created_at: item.created_at })),
+    ...passes.map(item => ({ id: item.descartado_id, created_at: item.created_at }))]) {
+    if (!row.id) continue;
+    const at = Date.parse(row.created_at || '');
+    if (!Number.isFinite(at)) { missingTimestamp.add(row.id); continue; }
+    latest.set(row.id, Math.max(latest.get(row.id) ?? -Infinity, at));
+  }
+  const eligible = [];
+  let nextRefreshAt = null;
+  for (const person of profiles) {
+    if (!person?.id || person.id === uid || blocked.has(person.id)) continue;
+    if (missingTimestamp.has(person.id)) continue; // Nunca presumir data de um registro legado.
+    const seenAt = latest.get(person.id);
+    if (seenAt != null && nowMs - seenAt < DECK_REFRESH_MS) {
+      const readyAt = seenAt + DECK_REFRESH_MS;
+      if (nextRefreshAt == null || readyAt < nextRefreshAt) nextRefreshAt = readyAt;
+      continue;
+    }
+    eligible.push({ person, seenAt });
+  }
+  eligible.sort((a, b) => {
+    if ((a.seenAt == null) !== (b.seenAt == null)) return a.seenAt == null ? -1 : 1;
+    return (a.seenAt || 0) - (b.seenAt || 0);
+  });
+  return { people: eligible.map(row => row.person), nextRefreshAt };
+}
 
 export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, onDirectChat, onPersonShown, getPreviewPlan = () => 'real' }) {
   const uid = api.user.id;
@@ -14,10 +48,13 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
   let presence = new Map();
   let outgoing = [];
   let blocked = new Set();
-  let discarded = new Set();
+  let passes = [];
   let deck = [];
   let deckIndex = 0;
   let deckReady = false;
+  let catalogFetchedAt = 0;
+  let nextRefreshAt = null;
+  let deckRefreshTimer = null;
   let loadingCatalog = null;
   let changingDeck = false;
   let receiving = null;
@@ -80,21 +117,21 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     outgoing = Array.isArray(rows) ? rows : [];
   }
   async function ensureCatalog(force = false) {
-    if (!force && profiles.length) return;
+    if (!force && profiles.length && Date.now() - catalogFetchedAt < CATALOG_REFRESH_MS) return;
     if (loadingCatalog) return loadingCatalog;
     loadingCatalog = (async () => {
-      const [catalog, sent, blocks, passes] = await Promise.all([
+      const [catalog, sent, blocks, passRows] = await Promise.all([
         api.authenticated(`/rest/v1/perfis_app?select=${PROFILE_SELECT}&limit=300`),
         api.authenticated(`/rest/v1/sintonias?select=destinatario_id,status,created_at&remetente_id=eq.${encodeURIComponent(uid)}&order=created_at.desc&limit=500`),
         api.authenticated(`/rest/v1/bloqueios_usuario?select=bloqueado_id&bloqueador_id=eq.${encodeURIComponent(uid)}&limit=500`),
-        api.authenticated(`/rest/v1/descartes_deck?select=descartado_id&usuario_id=eq.${encodeURIComponent(uid)}&limit=500`)
+        api.authenticated(`/rest/v1/descartes_deck?select=descartado_id,created_at&usuario_id=eq.${encodeURIComponent(uid)}&limit=500`)
       ]);
-      if (!Array.isArray(catalog) || !Array.isArray(sent) || !Array.isArray(blocks) || !Array.isArray(passes)) throw new Error('Consulta incompleta');
+      if (!Array.isArray(catalog) || !Array.isArray(sent) || !Array.isArray(blocks) || !Array.isArray(passRows)) throw new Error('Consulta incompleta');
       profiles = catalog;
       byId = new Map(catalog.map(person => [person.id, person]));
       outgoing = sent;
       blocked = new Set(blocks.map(row => row.bloqueado_id));
-      discarded = new Set(passes.map(row => row.descartado_id));
+      passes = passRows;
       presence = new Map();
       const ids = catalog.map(person => person.id).filter(Boolean);
       if (ids.length) {
@@ -103,20 +140,34 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
           if (Array.isArray(rows)) presence = new Map(rows.map(item => [item.id, item.disponibilidade_publica]));
         } catch { /* Um status nao confirmado nunca vira um status online inventado. */ }
       }
+      catalogFetchedAt = Date.now();
     })().finally(() => { loadingCatalog = null; });
     return loadingCatalog;
   }
   function createDeck() {
-    const liked = new Set(outgoing.map(row => row.destinatario_id));
-    deck = profiles.filter(person => person.id && person.id !== uid
-      && !liked.has(person.id) && !blocked.has(person.id)
-      && (premium || !discarded.has(person.id)));
+    const renewed = planDeckRenewal({ profiles, uid, outgoing, passes, blocked });
+    deck = renewed.people;
+    nextRefreshAt = renewed.nextRefreshAt;
     deckIndex = 0;
     deckReady = true;
   }
+  function scheduleDeckRenewal() {
+    if (deckRefreshTimer !== null) clearTimeout(deckRefreshTimer);
+    deckRefreshTimer = null;
+    if (!nextRefreshAt || nextRefreshAt <= Date.now()) return;
+    // Também renova se a pessoa deixar o Deck aberto durante a espera.
+    deckRefreshTimer = setTimeout(() => {
+      deckRefreshTimer = null;
+      if (!deckReady) return;
+      createDeck();
+      renderDeck();
+    }, Math.max(1, nextRefreshAt - Date.now()) + 1000);
+    // Em testes Node, não impedir a saída do processo por causa do timer de 24h.
+    if (typeof deckRefreshTimer?.unref === 'function') deckRefreshTimer.unref();
+  }
   function emptyDeck(message) {
     const card = make('div', 'deck-empty');
-    card.append(make('h2', null, 'Todos os perfis vistos por enquanto'));
+    card.append(make('h2', null, 'Seu Deck vai se renovar'));
     card.append(make('p', null, message));
     const refresh = make('button', 'outline-action', 'Atualizar lista');
     refresh.type = 'button';
@@ -133,8 +184,18 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     area.replaceChildren();
     const person = deck[deckIndex];
     if (!person) {
-      emptyDeck('Novas pessoas aparecerão conforme forem se cadastrando. Não repetimos perfis automaticamente.');
+      scheduleDeckRenewal();
+      let message = 'Ainda não há novos perfis adultos disponíveis. Volte para encontrar novas pessoas.';
+      if (nextRefreshAt && nextRefreshAt > Date.now()) {
+        const hours = Math.ceil((nextRefreshAt - Date.now()) / (60 * 60 * 1000));
+        message = `Os perfis que você já viu começam a voltar em até ${hours} hora(s). A renovação é automática a cada 24 horas da última curtida ou passagem.`;
+      }
+      emptyDeck(message);
       return;
+    }
+    if (deckRefreshTimer !== null) {
+      clearTimeout(deckRefreshTimer);
+      deckRefreshTimer = null;
     }
     const card = make('article', 'deck-card');
     const surface = make('div', 'deck-swipe-surface');
@@ -188,9 +249,11 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     pass.disabled = changingDeck;
     pass.setAttribute('aria-label', `Passar o perfil de ${name(person)} sem curtir`);
     pass.addEventListener('click', () => void nextDeck());
-    const like = make('button', 'primary-action deck-like-action', '👍 Curtir');
+    const alreadyLiked = outgoing.some(row => row.destinatario_id === person.id);
+    const like = make('button', 'primary-action deck-like-action', alreadyLiked ? '✓ Interesse já enviado' : '👍 Curtir');
     like.type = 'button';
-    like.disabled = changingDeck;
+    like.disabled = changingDeck || alreadyLiked;
+    if (alreadyLiked) like.title = 'Você já curtiu esta pessoa. Sua curtida continua registrada.';
     like.addEventListener('click', () => void likeCurrent());
     controls.append(pass, like);
     if (premium && !isPreview() && typeof onDirectChat === 'function') {
@@ -297,8 +360,9 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
   async function openDeck() {
     friendly('Carregando perfis…', false, 'deck-feedback');
     try {
+      const fetchedAt = catalogFetchedAt;
       await ensureCatalog();
-      if (!deckReady) createDeck();
+      if (!deckReady || catalogFetchedAt !== fetchedAt || (nextRefreshAt && Date.now() >= nextRefreshAt)) createDeck();
       renderDeck();
       friendly('', false, 'deck-feedback');
     } catch {
@@ -319,12 +383,14 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     renderDeck();
     try {
       // A passagem fica no historico; o retorno pelo gesto permanece local e seguro.
-      await api.authenticated('/rest/v1/descartes_deck?on_conflict=usuario_id,descartado_id', {
+      const result = await api.authenticated('/rest/v1/descartes_deck?on_conflict=usuario_id,descartado_id', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({ usuario_id: uid, descartado_id: person.id })
       });
-      discarded.add(person.id);
+      const at = Array.isArray(result) ? result[0]?.created_at : null;
+      passes = passes.filter(row => row.descartado_id !== person.id).concat({ descartado_id: person.id, created_at: at || new Date().toISOString() });
       deckIndex++;
+      if (deckIndex >= deck.length) createDeck();
       friendly('', false, 'deck-feedback');
     } catch {
       friendly('Não foi possível registrar a passagem. O cartão não foi avançado.', true, 'deck-feedback');
@@ -347,6 +413,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     if (changingDeck || !deck[deckIndex]) return;
     if (isPreview()) return friendly('Esta é uma comparação visual. Selecione Meu plano real para curtir alguém.', true, 'deck-feedback');
     const person = deck[deckIndex];
+    if (outgoing.some(row => row.destinatario_id === person.id)) return friendly('Você já curtiu esta pessoa. Sua curtida continua registrada.', false, 'deck-feedback');
     changingDeck = true;
     renderDeck();
     try {
@@ -354,6 +421,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
       await fetchOutgoing();
       if (!outgoing.some(row => row.destinatario_id === person.id)) throw new Error('Não confirmado');
       deck.splice(deckIndex, 1);
+      if (deckIndex >= deck.length) createDeck();
       friendly(mutual === true ? '✨ Conexão recíproca! Vocês querem se conhecer.' : '👍 Curtida enviada!', false, 'deck-feedback');
     } catch {
       friendly('Não foi possível confirmar a curtida. Tente novamente.', true, 'deck-feedback');
@@ -613,20 +681,23 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     } else {
       const items = activeConnectionRows();
       const rows = [];
+      let unavailable = 0;
       for (const row of items) {
         const id = connectionTab === 'recebidas' ? row.id : row.destinatario_id;
         if (!id || blocked.has(id)) continue;
-        const person = byId.get(id) || (connectionTab === 'recebidas' ? row : { id, nome: 'Perfil indisponível' });
+        const person = byId.get(id);
+        if (!person) { unavailable++; continue; }
         const card = renderConnectionCard(person, id, connectionTab);
         if (card) rows.push(card);
       }
       if (rows.length) list.append(...rows);
       else list.append(make('div', 'connection-intro', 'Nenhuma pessoa nesta lista por enquanto.'));
+      if (unavailable) list.append(make('p', 'muted-note', `${unavailable} registro(s) antigo(s) preservado(s), mas sem perfil público disponível. Isso pode ocorrer por idade mínima ou privacidade. Não é possível abrir nem conversar com esses perfis.`));
     }
     const counts = {
       recebidas: looksPremium() && premium ? (receiving?.pessoas || []).filter(row => !blocked.has(row.id)).length : Number(receiving?.total || 0),
-      enviadas: outgoing.filter(row => !blocked.has(row.destinatario_id)).length,
-      reciprocas: outgoing.filter(row => row.status === 'match' && !blocked.has(row.destinatario_id)).length
+      enviadas: outgoing.filter(row => !blocked.has(row.destinatario_id) && byId.has(row.destinatario_id)).length,
+      reciprocas: outgoing.filter(row => row.status === 'match' && !blocked.has(row.destinatario_id) && byId.has(row.destinatario_id)).length
     };
     friendly(`${counts[connectionTab]} conexão(ões) · ${connectionTab}`, false, 'connections-feedback');
   }
