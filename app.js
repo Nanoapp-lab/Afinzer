@@ -7,6 +7,7 @@ import { initChatEmojis } from './chat-emoji.mjs';
 import { formatChatDateTime } from './chat-message-utils.mjs';
 import { initCommunity } from './comunidade.mjs';
 import { formatHeightCm, profilePhotos, todayInSaoPaulo } from './perfil-utils.mjs';
+import { configureCitySelectors } from './perfil-cidades.mjs';
 import { roomCountdown } from './room-countdown.mjs';
 const $ = id => document.getElementById(id);
 const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
@@ -595,6 +596,10 @@ async function createRoom(event) {
   const name = $('create-room-name').value.trim();
   const detail = $('create-room-detail').value.trim();
   const duration = Number($('create-room-duration').value);
+  if (type === 'cidade' && !detail) {
+    feedback.textContent = 'Escolha um estado (UF) e depois selecione a cidade na lista.';
+    return;
+  }
   if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || duration !== 24) {
     feedback.textContent = 'Informe nome, assunto ou cidade e uma duração válida para a sala.';
     return;
@@ -1042,6 +1047,40 @@ async function changeTestPlan(mode) {
 
 export async function initWebApp(context) {
   api = context;
+  let roomCityPickerPromise;
+  function ensureRoomCityPicker() {
+    if (!roomCityPickerPromise) {
+      roomCityPickerPromise = configureCitySelectors([
+        { field: 'create-room-detail', prefix: 'create-room-city' }
+      ]).then(ready => {
+        if (!ready) roomCityPickerPromise = null;
+        return ready;
+      });
+    }
+    return roomCityPickerPromise;
+  }
+  function configureRoomType() {
+    const byCity = $('create-room-type').value === 'cidade';
+    const detail = $('create-room-detail');
+    $('create-room-city-state').value = '';
+    $('create-room-city-search').value = '';
+    $('create-room-city-search').disabled = true;
+    $('create-room-city-results').replaceChildren();
+    $('create-room-city-results').hidden = true;
+    $('create-room-city-hint').textContent = 'Escolha primeiro o estado.';
+    $('create-room-title').textContent = byCity ? '＋ Criar sala por cidade' : '＋ Criar sala por assunto';
+    $('create-room-detail-label').textContent = byCity ? 'Cidade escolhida' : 'Assunto da sala';
+    $('create-room-city-fields').hidden = !byCity;
+    detail.value = '';
+    detail.readOnly = byCity;
+    detail.placeholder = byCity ? 'Selecione o estado e a cidade na lista abaixo' : 'Ex.: Música, viagens, filmes…';
+    if (byCity) void ensureRoomCityPicker();
+  }
+  function resetRoomDialog() {
+    $('create-room-form').reset();
+    $('create-room-type').value = 'assunto';
+    configureRoomType();
+  }
   $('app-home').addEventListener('click', () => showView('inicio'));
   $('preview-plan').addEventListener('change', event => void changeTestPlan(event.target.value));
   $('preview-return-real').addEventListener('click', () => void changeTestPlan('real'));
@@ -1083,18 +1122,14 @@ export async function initWebApp(context) {
       return;
     }
     $('create-room-feedback').textContent = '';
+    resetRoomDialog();
     $('create-room-dialog').showModal();
   });
   $('rooms-rules').addEventListener('click', () => window.alert(
     'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Global e as salas por assunto.\n\nPremium: Chat Global e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 24 horas, conforme a configuração do servidor. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
   ));
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
-  $('create-room-type').addEventListener('change', event => {
-    const byCity = event.target.value === 'cidade';
-    $('create-room-title').textContent = byCity ? '＋ Criar sala por cidade' : '＋ Criar sala por assunto';
-    $('create-room-detail-label').textContent = byCity ? 'Cidade' : 'Assunto da sala';
-    $('create-room-detail').placeholder = byCity ? 'Ex.: Campinas - SP' : 'Ex.: Música, viagens, filmes…';
-  });
+  $('create-room-type').addEventListener('change', configureRoomType);
   $('create-room-form').addEventListener('submit', createRoom);
   $('chat-back').addEventListener('click', () => showView(activeChat?.origin || lastChatOrigin));
   $('chat-name-color').addEventListener('click', () => openNameColorPicker('name'));

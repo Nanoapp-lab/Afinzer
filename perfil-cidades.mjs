@@ -4,27 +4,43 @@ function normalize(value) {
 
 function byId(id) { return document.getElementById(id); }
 
-export async function configureCitySelectors() {
-  const configs = [
+let citiesPromise;
+export function loadBrazilianCities() {
+  if (!citiesPromise) {
+    citiesPromise = (async () => {
+      const url = new URL('./cidades_brasil.json', import.meta.url);
+      const response = await fetch(url, { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Lista de cidades indisponível');
+      const json = await response.json();
+      if (!Array.isArray(json.estados) || json.estados.length !== 27
+        || json.estados.some(state => !state.sigla || !Array.isArray(state.cidades))) {
+        throw new Error('Lista de cidades incompleta');
+      }
+      return json.estados;
+    })().catch(error => {
+      // Uma falha transitória não fica memorizada: outra visita pode tentar de novo.
+      citiesPromise = null;
+      throw error;
+    });
+  }
+  return citiesPromise;
+}
+
+export async function configureCitySelectors(configs = [
     { field: 'profile-city', prefix: 'city-current' },
     { field: 'profile-origin', prefix: 'city-origin' }
-  ];
-
+  ]) {
   let states;
   try {
-    const response = await fetch('./cidades_brasil.json', { cache: 'force-cache' });
-    if (!response.ok) throw new Error('Lista de cidades indisponível');
-    const json = await response.json();
-    if (!Array.isArray(json.estados) || json.estados.length < 27) throw new Error('Lista incompleta');
-    states = json.estados;
+    states = await loadBrazilianCities();
   } catch {
     configs.forEach(({ field, prefix }) => {
       byId(field).readOnly = false;
       byId(`${prefix}-state`).disabled = true;
       byId(`${prefix}-search`).disabled = true;
-      byId(`${prefix}-hint`).textContent = 'Não foi possível abrir a lista. Você pode digitar a cidade manualmente.';
+      byId(`${prefix}-hint`).textContent = 'Não foi possível carregar as cidades. Recarregue a página para tentar de novo; por enquanto, digite manualmente.';
     });
-    return;
+    return false;
   }
 
   for (const { field, prefix } of configs) {
@@ -35,7 +51,12 @@ export async function configureCitySelectors() {
     const hint = byId(`${prefix}-hint`);
     const clear = byId(`${prefix}-clear`);
 
-    const currentlySavedUF = / - ([A-Z]{2})$/.exec(text.value)?.[1];
+    const currentlySavedUF = /\s*[-–/]\s*([A-Z]{2})$/.exec(text.value.trim())?.[1];
+    uf.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Selecione a UF';
+    uf.append(placeholder);
     for (const state of states) {
       const item = document.createElement('option');
       item.value = state.sigla;
@@ -49,12 +70,13 @@ export async function configureCitySelectors() {
       results.replaceChildren();
       const query = normalize(search.value.trim());
       const state = states.find(item => item.sigla === uf.value);
-      if (!state || query.length < 2) {
+      if (!state) {
         results.hidden = true;
-        hint.textContent = state ? 'Digite pelo menos duas letras para procurar a cidade.' : 'Escolha primeiro o estado.';
+        hint.textContent = 'Escolha primeiro o estado.';
         return;
       }
-      const matched = state.cidades.filter(city => normalize(city).includes(query)).slice(0, 60);
+      const allMatched = state.cidades.filter(city => normalize(city).includes(query));
+      const matched = allMatched.slice(0, 80);
       for (const city of matched) {
         const item = document.createElement('option');
         item.value = city;
@@ -62,7 +84,10 @@ export async function configureCitySelectors() {
         results.append(item);
       }
       results.hidden = matched.length === 0;
-      hint.textContent = matched.length ? `${matched.length} resultado(s). Selecione sua cidade na lista.` : 'Nenhuma cidade encontrada.';
+      hint.textContent = !matched.length ? 'Nenhuma cidade encontrada. Tente outra busca.'
+        : allMatched.length > matched.length
+          ? `Exibindo ${matched.length} de ${allMatched.length} cidades. Pesquise pelo nome para encontrar a sua.`
+          : `${matched.length} cidade(s). Clique na sua cidade na lista.`;
     };
 
     uf.addEventListener('change', () => {
@@ -89,4 +114,5 @@ export async function configureCitySelectors() {
     });
     render();
   }
+  return true;
 }

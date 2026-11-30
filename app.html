@@ -349,6 +349,19 @@
             <input id="create-room-name" maxlength="80" minlength="3" required placeholder="Ex.: Amizades e boas conversas">
             <label for="create-room-detail" id="create-room-detail-label">Assunto da sala</label>
             <input id="create-room-detail" maxlength="80" minlength="2" required placeholder="Ex.: Música, viagens, filmes…">
+            <div id="create-room-city-fields" class="room-city-fields" hidden>
+              <div class="room-city-controls">
+                <select id="create-room-city-state" aria-label="Estado da sala">
+                  <option value="">Selecione o estado (UF)</option>
+                </select>
+                <input id="create-room-city-search" type="search" placeholder="Pesquisar cidade" aria-label="Pesquisar cidade" disabled autocomplete="off">
+              </div>
+              <select id="create-room-city-results" class="room-city-results" size="6" aria-label="Escolha uma cidade da lista" hidden></select>
+              <div class="room-city-helper">
+                <span id="create-room-city-hint" role="status" aria-live="polite">Escolha primeiro o estado.</span>
+                <button id="create-room-city-clear" type="button" class="quiet-button">Limpar cidade</button>
+              </div>
+            </div>
             <label for="create-room-duration">Por quanto tempo a sala ficará aberta?</label>
             <select id="create-room-duration" required>
               <option value="24" selected>24 horas</option>
