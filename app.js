@@ -518,8 +518,8 @@ function appendRoom(room) {
       try {
         const ended = await rpc('encerrar_minha_sala', { p_sala_id: room.id });
         if (ended !== true) throw new Error('Encerramento não confirmado');
-        friendly('Sua sala foi encerrada e saiu da lista de salas abertas.', false, 'rooms-feedback');
         await loadRooms();
+        friendly('Sua sala foi encerrada e saiu da lista de salas abertas.', false, 'rooms-feedback');
       } catch {
         friendly('Não foi possível encerrar esta sala. Verifique a conexão e tente novamente.', true, 'rooms-feedback');
         end.disabled = false;

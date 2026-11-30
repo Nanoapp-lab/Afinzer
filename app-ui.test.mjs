@@ -538,6 +538,10 @@ assert.equal($('rooms-previous').disabled, false, 'É possível voltar de págin
 const lastOwnedRoom = $('rooms-list').children.find(node => find(node, child => child.textContent === 'Grupo 15'));
 assert.ok(lastOwnedRoom, 'Sala própria existe na última página para validar encerramento');
 const endRoom = find(lastOwnedRoom, node => node.tag === 'button' && /Encerrar minha sala/.test(node.textContent));
+allowDelete = false;
+await endRoom.fire('click'); await flush();
+assert.equal(deletedMessages.some(value => value[0] === 'room'), false, 'Cancelamento não encerra uma sala');
+allowDelete = true;
 await endRoom.fire('click'); await flush();
 assert.deepEqual(deletedMessages.at(-1), ['room', 'public:assunto_extra15']);
 assert.equal(rooms.find(room => room.id === 'public:assunto_extra15').expira_em < new Date().toISOString(), true, 'Encerramento expira a sala sem apagar o histórico');
