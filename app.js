@@ -595,7 +595,7 @@ async function createRoom(event) {
   const name = $('create-room-name').value.trim();
   const detail = $('create-room-detail').value.trim();
   const duration = Number($('create-room-duration').value);
-  if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || ![2, 12, 24].includes(duration)) {
+  if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || duration !== 24) {
     feedback.textContent = 'Informe nome, assunto ou cidade e uma duração válida para a sala.';
     return;
   }
@@ -604,23 +604,32 @@ async function createRoom(event) {
   feedback.textContent = 'Criando sala…';
   try {
     await restriction();
-    const id = `public:${type}_${crypto.randomUUID()}`;
-    const result = await api.authenticated('/rest/v1/salas', {
-      method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ id, nome: name, assunto: type === 'cidade' ? 'Cidade' : detail,
-        cidade: type === 'cidade' ? detail : '', criador_id: api.user.id, duracao_horas: duration })
+    // A criação é autorizada e validada no servidor, incluindo o Premium de teste.
+    // O cliente não pode definir criador, identificador nem prazo da sala.
+    const result = await rpc('criar_sala_premium', {
+      p_nome: name,
+      p_tipo: type,
+      p_cidade: type === 'cidade' ? detail : '',
+      p_assunto: type === 'assunto' ? detail : ''
     });
-    if (!Array.isArray(result) || !result.some(room => room.id === id)) throw new Error('Gravação não confirmada');
+    if (!result || typeof result.id !== 'string' || !result.id.startsWith(`public:${type}_`)) {
+      throw new Error('Gravação não confirmada');
+    }
     $('create-room-dialog').close();
     $('create-room-form').reset();
     friendly(`Sala criada com validade de ${duration} horas! Ela também aparecerá no aplicativo.`, false, 'rooms-feedback');
     await loadRooms();
   } catch (error) {
+    console.error('Falha ao criar sala:', error);
     feedback.textContent = /duplicate|unique/i.test(error?.message || '')
       ? 'Já existe uma sala com esses dados. Tente outro nome.'
-      : /permission|policy|premium|denied/i.test(error?.message || '')
-        ? 'Não foi possível criar a sala com seu plano atual. Confira seu acesso Premium.'
-        : 'Não foi possível confirmar a criação da sala. Verifique a conexão e tente novamente.';
+      : /premium|plano|assinatura/i.test(error?.message || '')
+        ? 'O servidor não confirmou o Premium desta conta. Confira o modo de teste e tente novamente.'
+        : /restri|suspens|banimento|bloquead/i.test(error?.message || '')
+          ? 'Sua conta está com uma restrição para criar salas.'
+          : /sess[aã]o expirada|jwt|token/i.test(error?.message || '')
+            ? 'Sua sessão expirou. Entre novamente e tente criar a sala.'
+            : 'O servidor não confirmou a criação da sala. Tente novamente; se persistir, informe o erro ao suporte.';
   } finally {
     button.disabled = false;
   }
@@ -1077,7 +1086,7 @@ export async function initWebApp(context) {
     $('create-room-dialog').showModal();
   });
   $('rooms-rules').addEventListener('click', () => window.alert(
-    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Global e as salas por assunto.\n\nPremium: Chat Global e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 12 ou 24 horas (no máximo 24h). Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
+    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Global e as salas por assunto.\n\nPremium: Chat Global e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 24 horas, conforme a configuração do servidor. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
   ));
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
   $('create-room-type').addEventListener('change', event => {
