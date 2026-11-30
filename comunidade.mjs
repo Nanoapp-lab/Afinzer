@@ -71,6 +71,38 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
     button.addEventListener('click', () => void report(kind, record.id, record.autor_id || record.usuario_id));
     return button;
   }
+  async function deleteOwnRow(table, id, ownerColumn) {
+    const path = `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}&${ownerColumn}=eq.${encodeURIComponent(uid)}&select=id`;
+    const deleted = await api.authenticated(path, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0].id !== id) {
+      throw new Error('O servidor não confirmou a exclusão.');
+    }
+  }
+  function ownDeleteButton(label, description, onDelete, onError) {
+    const button = make('button', 'community-mini-action delete-action', `🗑 ${label}`);
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', async () => {
+      if (button.disabled || !window.confirm(description)) return;
+      button.disabled = true;
+      try { await onDelete(); }
+      catch { onError(); button.disabled = false; }
+    });
+    return button;
+  }
+  async function removePostPhotoFiles(post) {
+    const prefix = `${ORIGIN}/storage/v1/object/public/posts/${uid}/posts/`;
+    let failed = false;
+    for (const url of (Array.isArray(post.fotos_urls) ? post.fotos_urls : [])) {
+      if (typeof url !== 'string' || !url.startsWith(`${ORIGIN}/storage/v1/object/public/posts/`)) continue;
+      if (!url.startsWith(prefix)) { failed = true; continue; }
+      const file = url.slice(prefix.length);
+      if (!/^[\da-f-]{36}\.(jpg|png|webp)$/i.test(file)) { failed = true; continue; }
+      try { await api.authenticated(`/storage/v1/object/posts/${encodeURIComponent(uid)}/posts/${encodeURIComponent(file)}`, { method: 'DELETE' }); }
+      catch { failed = true; }
+    }
+    return !failed;
+  }
   async function likesFor(posts) {
     const ids = posts.map(post => post.id).filter(Boolean);
     if (!ids.length) return new Map();
@@ -95,6 +127,10 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
         const line = make('div', 'community-comment');
         line.append(make('strong', null, personName(row.usuario_id)));
         line.append(make('p', null, row.texto));
+        if (row.usuario_id === uid) line.append(ownDeleteButton('Apagar meu comentário',
+          'Apagar este comentário definitivamente para todas as pessoas?',
+          async () => { await deleteOwnRow('comentarios_posts', row.id, 'usuario_id'); await comments(post, target); },
+          () => info('community-feedback', 'Não foi possível apagar seu comentário.', true)));
         target.append(line);
       }
       if (!premium()) {
@@ -165,6 +201,18 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
       if (!replies.hidden) void comments(post, replies);
     });
     actions.append(likeButton, commentsButton);
+    if (post.usuario_id === uid) actions.append(ownDeleteButton('Apagar minha publicação',
+      'Apagar esta publicação definitivamente? Os comentários e as curtidas também serão excluídos para todos.',
+      async () => {
+        await deleteOwnRow('posts', post.id, 'usuario_id');
+        muralCache.delete(uid);
+        const filesRemoved = await removePostPhotoFiles(post);
+        if (options.onDeleted) await options.onDeleted();
+        else await loadPosts();
+        info('community-feedback', filesRemoved ? 'Sua publicação foi apagada.' :
+          'Publicação apagada, mas não foi possível remover todos os arquivos de imagem do armazenamento.', !filesRemoved);
+      },
+      () => { status.textContent = 'Não foi possível apagar a publicação. Tente novamente.'; }));
     const reportAction = reportButton('Publicação', { ...post, autor_id: post.usuario_id });
     if (reportAction) actions.append(reportAction);
     card.append(actions, status, replies);
@@ -186,7 +234,9 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
       if (target.dataset.profileId !== id) return;
       target.replaceChildren();
       target.append(make('h3', null, `💭 Mural de ${person.nome || 'esta pessoa'}`));
-      if (cached.posts.length) target.append(renderPost(cached.posts[0], cached.likes.get(cached.posts[0].id) || { total: 0, mine: false }, { author: person.nome }));
+      if (cached.posts.length) target.append(renderPost(cached.posts[0], cached.likes.get(cached.posts[0].id) || { total: 0, mine: false }, {
+        author: person.nome, onDeleted: () => renderMural(person, target)
+      }));
       else target.append(make('p', 'muted-note', 'Esta pessoa ainda não compartilhou pensamentos ou fotos.'));
       const explore = make('button', 'outline-action community-explore', 'Ver publicações na Comunidade');
       explore.type = 'button';
@@ -302,6 +352,10 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
     const show = make('button', 'community-mini-action', '💬 Ver respostas e participar'); show.type = 'button';
     const reportAction = reportButton('Pergunta', q);
     actions.append(show);
+    if (q.autor_id === uid) actions.append(ownDeleteButton('Apagar minha pergunta',
+      'Apagar esta pergunta e todas as respostas definitivamente para todos?',
+      async () => { await deleteOwnRow('comunidade_perguntas', q.id, 'autor_id'); reputation = null; await loadQuestions(); info('responde-feedback', 'Sua pergunta foi apagada.'); },
+      () => info('responde-feedback', 'Não foi possível apagar sua pergunta.', true)));
     if (reportAction) actions.append(reportAction);
     card.append(actions);
     const answerArea = make('div', 'community-answers'); answerArea.hidden = true;
@@ -326,6 +380,10 @@ export function initCommunity({ $, api, make, safePhoto, restriction, premium, s
         block.append(make('strong', null, `${accepted ? '✅ ' : ''}${personName(answer.autor_id)}`));
         block.append(make('small', 'community-rep-caption', reputationText(answer.autor_id)));
         block.append(make('p', null, answer.conteudo));
+        if (answer.autor_id === uid) block.append(ownDeleteButton('Apagar minha resposta',
+          'Apagar esta resposta definitivamente para todos? Caso tenha sido reconhecida como útil, o reconhecimento também será removido.',
+          async () => { await deleteOwnRow('comunidade_respostas', answer.id, 'autor_id'); if (question.resposta_util_id === answer.id) question.resposta_util_id = null; reputation = null; await showAnswers(question, target); renderOwnReputation(); info('responde-feedback', 'Sua resposta foi apagada.'); },
+          () => info('responde-feedback', 'Não foi possível apagar sua resposta.', true)));
         if (question.autor_id === uid && !question.resposta_util_id && answer.autor_id !== uid) {
           const award = make('button', 'community-mini-action', '⭐ Esta resposta me ajudou'); award.type = 'button';
           award.addEventListener('click', async () => {

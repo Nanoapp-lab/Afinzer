@@ -48,7 +48,8 @@ globalThis.document = {
     : selector === '.nav-item' || selector === '[data-view]' ? nav
     : selector === '[data-room-filter]' ? filters : []
 };
-globalThis.window = { scrollTo() {}, alert() {}, addEventListener() {}, localStorage: {
+let allowDelete = true;
+globalThis.window = { scrollTo() {}, alert() {}, confirm: () => allowDelete, addEventListener() {}, localStorage: {
   getItem: key => savedPrefs.get(key) ?? null,
   setItem: (key, value) => savedPrefs.set(key, value)
 } };
@@ -77,10 +78,12 @@ const rooms = [
 const writes = [];
 const sentMessages = [];
 const directSent = [];
+const deletedMessages = [];
 const directMessages = [{ id: 'm-1', remetente_id: 'beatriz-teste', conteudo: 'Olá!', created_at: new Date().toISOString() }];
 const timeActions = [];
 let blindPublished = null;
 let blindChatSent = '';
+const blindMessages = [{ id: 'blind-1', minha: true, texto: 'Boa noite!' }];
 const api = {
   user: { id: uid, email: 'teste@example.com' },
   authenticated: async (path, opts = {}) => {
@@ -120,6 +123,20 @@ const api = {
       directMessages.push(message);
       return message.id;
     }
+    if (path.includes('/rpc/apagar_minha_mensagem_direta')) {
+      const id = JSON.parse(opts.body).p_mensagem_id;
+      const message = directMessages.find(value => value.id === id && value.remetente_id === uid);
+      if (!message) return false;
+      directMessages.splice(directMessages.indexOf(message), 1);
+      deletedMessages.push(['direct', id]); return true;
+    }
+    if (path.includes('/rpc/encerrar_minha_sala')) {
+      const id = JSON.parse(opts.body).p_sala_id;
+      const room = rooms.find(value => value.id === id && value.criador_id === uid);
+      if (!room) return false;
+      room.expira_em = new Date(Date.now() - 1000).toISOString();
+      deletedMessages.push(['room', id]); return true;
+    }
     if (path.includes('/rpc/cegas_deck_status')) return { situacao: 'novo' };
     if (path.includes('/rpc/cegas_deck_publicar')) { blindPublished = JSON.parse(opts.body).p_respostas; return { situacao: 'publicado' }; }
     if (path.includes('/rpc/cegas_deck_proximo')) return { situacao: 'perfil', perfil_id: 'outra-pessoa', respostas: [
@@ -129,13 +146,25 @@ const api = {
     ] };
     if (path.includes('/rpc/cegas_deck_convidar')) return { situacao: 'conectado', conversa_id: 'conversa-teste' };
     if (path.includes('/rpc/cegas_estado')) return { ativa: true, revelado: false, eu_solicitei: false, respostas_parceiro: ['Ler', 'Praia', 'Música'] };
-    if (path.includes('/rpc/cegas_listar_mensagens')) return [{ minha: true, texto: 'Boa noite!' }];
+    if (path.includes('/rpc/cegas_listar_mensagens')) return [...blindMessages];
+    if (path.includes('/rpc/cegas_apagar_minha_mensagem')) {
+      const id = JSON.parse(opts.body).p_mensagem;
+      const message = blindMessages.find(value => value.id === id && value.minha);
+      if (!message) return false;
+      blindMessages.splice(blindMessages.indexOf(message), 1);
+      deletedMessages.push(['blind', id]); return true;
+    }
     if (path.includes('/rpc/cegas_enviar')) { blindChatSent = JSON.parse(opts.body).p_conteudo; return true; }
     if (path.includes('/rpc/tempo_assunto_compartilhado')) {
       timeActions.push(JSON.parse(opts.body));
       return { permitido: true, premium: false, segundos_restantes: 1800 };
     }
-    if (path.includes('/mensagens?select=')) return [{
+    if (path.includes('/mensagens?') && opts.method === 'DELETE') {
+      const id = path.match(/id=eq\.([^&]+)/)?.[1];
+      if (id !== 'mensagem-exemplo') return [];
+      deletedMessages.push(['room-message', id]); return [{ id }];
+    }
+    if (path.includes('/mensagens?select=')) return deletedMessages.some(value => value[0] === 'room-message') ? [] : [{
       id: 'mensagem-exemplo', id_remetente: uid, nome_remetente: 'Pessoa Teste',
       conteudo: 'Mensagem de exemplo no chat', created_at: new Date(2026, 10, 25, 23, 7).toISOString()
     }];
@@ -230,6 +259,15 @@ await flush();
 assert.equal(textColor, '#FF80AB', 'Cor do texto persiste no mesmo Supabase');
 assert.equal($('name-color-demo').style.color, '#FF80AB', 'Prévia mostra a cor escolhida');
 assert.equal(find($('direct-messages'), node => node.textContent === 'Oi Beatriz!').style.color, '#FF80AB', 'Mensagem enviada é exibida na cor escolhida');
+const ownPrivateDelete = find($('direct-messages'), node => node.tag === 'button' && /Apagar/.test(node.textContent));
+assert.ok(ownPrivateDelete, 'Chat privado mostra botão de apagar somente na mensagem enviada');
+allowDelete = false;
+await ownPrivateDelete.fire('click'); await flush();
+assert.equal(deletedMessages.length, 0, 'Cancelamento preserva mensagem privada');
+allowDelete = true;
+await ownPrivateDelete.fire('click'); await flush();
+assert.deepEqual(deletedMessages.at(-1), ['direct', 'm-2'], 'RPC exclui apenas mensagem privada do remetente');
+assert.equal(find($('direct-messages'), node => node.textContent === 'Oi Beatriz!'), null, 'Mensagem privada apagada some do histórico');
 $('direct-back').fire('click');
 assert.equal(panels.find(panel => panel.dataset.panel === 'deck').hidden, false, 'Voltar retorna ao Deck');
 nav.find(node => node.dataset.view === 'comunidade').fire('click');
@@ -263,6 +301,10 @@ for (const card of $('rooms-list').children) {
   assert.ok(find(card, child => child.textContent === '👑 Ilimitado'), 'Todas as salas exibem regra Premium real');
   assert.ok(find(card, child => child.tag === 'button' && child.textContent === 'Entrar na sala'), 'Premium entra nas salas');
 }
+const ownerRoom = $('rooms-list').children.find(node => find(node, child => child.textContent === 'Leitura'));
+const otherRoom = $('rooms-list').children.find(node => find(node, child => child.textContent === 'Pessoal de Campinas'));
+assert.ok(find(ownerRoom, node => node.tag === 'button' && /Encerrar minha sala/.test(node.textContent)), 'Proprietário pode encerrar a própria sala');
+assert.equal(find(otherRoom, node => node.tag === 'button' && /Encerrar minha sala/.test(node.textContent)), null, 'Não aparece encerrar em sala de outro usuário');
 filters.find(node => node.dataset.roomFilter === 'cidade').fire('click');
 await flush();
 assert.equal($('rooms-count').textContent, '1 sala(s) nesta página', 'Filtro Cidade reduz a lista');
@@ -333,6 +375,11 @@ $('blind-chat-input').value = 'Boa noite!';
 await $('blind-chat-form').fire('submit');
 await flush();
 assert.equal(blindChatSent, 'Boa noite!', 'Chat anônimo envia por cegas_enviar');
+const ownBlindDelete = find($('blind-messages'), node => node.tag === 'button' && /Apagar minha mensagem/.test(node.textContent));
+assert.ok(ownBlindDelete, 'Conversa às Cegas permite apagar uma mensagem própria');
+await ownBlindDelete.fire('click'); await flush();
+assert.deepEqual(deletedMessages.at(-1), ['blind', 'blind-1']);
+assert.equal(find($('blind-messages'), node => node.textContent === 'Boa noite!'), null, 'Mensagem anônima apagada desaparece para os dois');
 assert.ok($('blind-emoji-picker').children.length >= 30, 'Conversa às Cegas também tem paleta de emojis');
 $('blind-emoji').fire('click');
 find($('blind-emoji-picker'), node => node.textContent === '🤝').fire('click');
@@ -404,6 +451,11 @@ await flush();
 assert.equal($('chat-input').disabled, false, 'O campo de texto está liberado após entrar na sala');
 const globalHeader = find($('chat-messages'), node => node.className === 'message-heading');
 assert.ok(globalHeader?.children.some(node => node.tag === 'time' && node.textContent.includes('25/11/2026')), 'Chat Global e salas exibem data completa de cada mensagem');
+const ownChatDelete = find($('chat-messages'), node => node.tag === 'button' && /Apagar/.test(node.textContent));
+assert.ok(ownChatDelete, 'Mensagem própria em sala tem opção de exclusão');
+await ownChatDelete.fire('click'); await flush();
+assert.deepEqual(deletedMessages.at(-1), ['room-message', 'mensagem-exemplo']);
+assert.equal(find($('chat-messages'), node => node.textContent === 'Mensagem de exemplo no chat'), null, 'Mensagem pública excluída desaparece');
 assert.equal($('chat-room-countdown').hidden, false, 'Temporizador aparece durante a conversa');
 assert.match($('chat-room-countdown').textContent, /Sala encerra em 00:1[0-4]:/, 'Contagem mostra horas, minutos e segundos');
 assert.match($('chat-expiration-warning').textContent, /15 minutos/, 'Aviso aparece nos últimos quinze minutos');
@@ -483,6 +535,12 @@ $('rooms-next').fire('click');
 await flush();
 assert.equal($('rooms-page-status').textContent, 'Página 2');
 assert.equal($('rooms-previous').disabled, false, 'É possível voltar de página');
+const lastOwnedRoom = $('rooms-list').children.find(node => find(node, child => child.textContent === 'Grupo 15'));
+assert.ok(lastOwnedRoom, 'Sala própria existe na última página para validar encerramento');
+const endRoom = find(lastOwnedRoom, node => node.tag === 'button' && /Encerrar minha sala/.test(node.textContent));
+await endRoom.fire('click'); await flush();
+assert.deepEqual(deletedMessages.at(-1), ['room', 'public:assunto_extra15']);
+assert.equal(rooms.find(room => room.id === 'public:assunto_extra15').expira_em < new Date().toISOString(), true, 'Encerramento expira a sala sem apagar o histórico');
 testAuthorized = false;
 await initWebApp(api);
 assert.equal($('test-plan-control').hidden, true, 'Outras contas não veem o seletor de teste');

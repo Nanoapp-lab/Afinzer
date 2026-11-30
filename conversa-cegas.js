@@ -266,6 +266,24 @@ export function initBlindConversations({ $, rpc, api, getAccess, restriction, le
       target.replaceChildren(...messages.map(message => {
         const bubble = text('article', '', message.minha ? 'chat-bubble mine' : 'chat-bubble');
         bubble.append(text('p', message.texto || '', 'message-text'));
+        if (message.minha && message.id) {
+          const remove = text('button', '🗑 Apagar minha mensagem', 'message-delete delete-action');
+          remove.type = 'button';
+          remove.addEventListener('click', async () => {
+            if (remove.disabled || !window.confirm('Apagar esta mensagem anônima definitivamente para as duas pessoas?')) return;
+            remove.disabled = true;
+            try {
+              const deleted = await rpc('cegas_apagar_minha_mensagem', { p_conversa: id, p_mensagem: message.id });
+              if (deleted !== true) throw new Error('Exclusão não confirmada');
+              target.dataset.signature = '';
+              if (conversation === id) await updateChat();
+            } catch {
+              setMessage('Não foi possível apagar esta mensagem anônima.');
+              remove.disabled = false;
+            }
+          });
+          bubble.append(remove);
+        }
         return bubble;
       }));
       target.scrollTop = target.scrollHeight;
