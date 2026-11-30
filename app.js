@@ -508,6 +508,25 @@ function appendRoom(room) {
     button.title = !planVerified ? 'Não foi possível verificar seu plano real.' : 'Esta sala exige Premium ativo.';
     actions.append(button);
   }
+  if (room.criador_id === api.user.id) {
+    const end = make('button', 'outline-action delete-action', '🗑 Encerrar minha sala');
+    end.type = 'button';
+    end.title = 'Remove a sala da lista de salas abertas. O histórico é preservado.';
+    end.addEventListener('click', async () => {
+      if (end.disabled || !window.confirm('Encerrar esta sala agora para todos? Ela desaparecerá das salas abertas e não poderá ser reaberta.')) return;
+      end.disabled = true;
+      try {
+        const ended = await rpc('encerrar_minha_sala', { p_sala_id: room.id });
+        if (ended !== true) throw new Error('Encerramento não confirmado');
+        await loadRooms();
+        friendly('Sua sala foi encerrada e saiu da lista de salas abertas.', false, 'rooms-feedback');
+      } catch {
+        friendly('Não foi possível encerrar esta sala. Verifique a conexão e tente novamente.', true, 'rooms-feedback');
+        end.disabled = false;
+      }
+    });
+    actions.append(end);
+  }
   card.append(actions);
   $('rooms-list').append(card);
 }
@@ -961,6 +980,26 @@ async function loadMessages() {
         heading.append(stamp);
       }
       heading.append(author);
+      if (mine) {
+        const remove = make('button', 'message-delete delete-action', '🗑 Apagar');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Apagar minha mensagem para todos');
+        remove.addEventListener('click', async () => {
+          if (remove.disabled || !window.confirm('Apagar esta mensagem definitivamente para todos os participantes da sala?')) return;
+          remove.disabled = true;
+          try {
+            const deleted = await api.authenticated(`/rest/v1/mensagens?id=eq.${encodeURIComponent(message.id)}&id_remetente=eq.${encodeURIComponent(api.user.id)}&select=id`, {
+              method: 'DELETE', headers: { Prefer: 'return=representation' }
+            });
+            if (!Array.isArray(deleted) || deleted.length !== 1 || deleted[0].id !== message.id) throw new Error('Exclusão não confirmada');
+            if (activeChat === chat) await loadMessages();
+          } catch {
+            if (activeChat === chat) friendly('Não foi possível apagar esta mensagem.', true, 'chat-feedback');
+            remove.disabled = false;
+          }
+        });
+        heading.append(remove);
+      }
       bubble.append(heading);
       const content = make('p', 'message-text', message.conteudo || '');
       const bodyColor = textColors.get(message.id_remetente);

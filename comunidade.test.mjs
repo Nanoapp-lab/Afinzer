@@ -34,7 +34,8 @@ const find = (node, match) => {
   return null;
 };
 const flush = () => new Promise(resolve => setTimeout(resolve, 15));
-globalThis.window = { prompt: () => null };
+let allowDelete = true;
+globalThis.window = { prompt: () => null, confirm: () => allowDelete };
 globalThis.document = { getElementById: $ };
 
 const me = '11111111-1111-4111-8111-111111111111';
@@ -42,6 +43,7 @@ const beatriz = '22222222-2222-4222-8222-222222222222';
 const date = new Date().toISOString();
 const posts = [{ id: 'post-1', usuario_id: beatriz, conteudo: 'Hoje quero aprender astronomia.', fotos_urls: [], created_at: date }];
 const likes = [];
+const postComments = [{ id: 'comment-1', post_id: 'post-1', usuario_id: me, texto: 'Meu comentário', created_at: date }];
 const questions = [
   { id: 'pergunta-1', autor_id: beatriz, titulo: 'Como aprender sobre as estrelas?', detalhes: 'Quero começar hoje.', categoria: 'Estudos', resposta_util_id: null, created_at: date },
   { id: 'pergunta-2', autor_id: me, titulo: 'Como fazer amigos na cidade?', detalhes: '', categoria: 'Amizade', resposta_util_id: null, created_at: date }
@@ -55,6 +57,7 @@ const api = {
     if (path.startsWith('/rest/v1/perfis_app')) return [{ id: me, nome: 'Juliano' }, { id: beatriz, nome: 'Beatriz' }];
     if (path.startsWith('/rest/v1/posts')) {
       if (opts.method === 'POST') { writes.push(['post', body]); posts.unshift({ ...body, id: 'post-2', created_at: date }); return null; }
+      if (opts.method === 'DELETE') { const id = path.match(/id=eq\.([^&]+)/)?.[1]; const row = posts.find(post => post.id === id && post.usuario_id === me); if (!row) return []; posts.splice(posts.indexOf(row), 1); writes.push(['delete-post', id]); return [{ id }]; }
       const who = path.match(/usuario_id=eq\.([^&]+)/)?.[1];
       return (who ? posts.filter(post => post.usuario_id === who) : posts).slice(0, 13);
     }
@@ -63,18 +66,23 @@ const api = {
       if (opts.method === 'DELETE') { likes.splice(likes.findIndex(like => like.post_id === 'post-1'), 1); return null; }
       return [...likes];
     }
-    if (path.startsWith('/rest/v1/comentarios_posts')) return [];
+    if (path.startsWith('/rest/v1/comentarios_posts')) {
+      if (opts.method === 'DELETE') { const id = path.match(/id=eq\.([^&]+)/)?.[1]; const row = postComments.find(comment => comment.id === id && comment.usuario_id === me); if (!row) return []; postComments.splice(postComments.indexOf(row), 1); writes.push(['delete-comment', id]); return [{ id }]; }
+      return [...postComments];
+    }
     if (path.startsWith('/rest/v1/comunidade_reputacao')) return [
       { usuario_id: beatriz, total_respostas: 1000, respostas_uteis: 20 },
       { usuario_id: me, total_respostas: 0, respostas_uteis: 0 }
     ];
     if (path.startsWith('/rest/v1/comunidade_perguntas')) {
       if (opts.method === 'POST') { writes.push(['question', body]); questions.unshift({ ...body, id: 'pergunta-3', created_at: date }); return null; }
+      if (opts.method === 'DELETE') { const id = path.match(/id=eq\.([^&]+)/)?.[1]; const row = questions.find(question => question.id === id && question.autor_id === me); if (!row) return []; questions.splice(questions.indexOf(row), 1); writes.push(['delete-question', id]); return [{ id }]; }
       if (opts.method === 'PATCH') { writes.push(['accepted', body]); questions.find(q => q.id === 'pergunta-2').resposta_util_id = body.resposta_util_id; return [{}]; }
       return [...questions];
     }
     if (path.startsWith('/rest/v1/comunidade_respostas')) {
       if (opts.method === 'POST') { writes.push(['answer', body]); answers.push({ ...body, id: 'resposta-2', created_at: date }); return null; }
+      if (opts.method === 'DELETE') { const id = path.match(/id=eq\.([^&]+)/)?.[1]; const row = answers.find(answer => answer.id === id && answer.autor_id === me); if (!row) return []; answers.splice(answers.indexOf(row), 1); writes.push(['delete-answer', id]); return [{ id }]; }
       const id = path.match(/pergunta_id=eq\.([^&]+)/)?.[1];
       return answers.filter(answer => answer.pergunta_id === id);
     }
@@ -89,15 +97,31 @@ assert.ok(find(mural, node => node.textContent === '💭 Mural de Beatriz'), 'De
 assert.ok(find(mural, node => node.textContent === posts[0].conteudo), 'Mural mostra publicação feita no app');
 const like = find(mural, node => node.tag === 'button' && /Curtir publicação/.test(node.textContent));
 assert.ok(like, 'Free pode curtir a publicação sem gerar match');
+assert.equal(find(mural, node => node.tag === 'button' && /Apagar minha publicação/.test(node.textContent)), null, 'Não aparece exclusão da publicação de outra pessoa');
 like.fire('click'); await flush();
 assert.equal(writes.at(-1)?.[0], 'like');
 
 module.openCommunity(); await flush();
 assert.ok(find($('community-post-list'), node => node.textContent === 'Hoje quero aprender astronomia.'), 'Feed mostra posts do mesmo banco');
+const openComments = find($('community-post-list'), node => node.tag === 'button' && /Ler respostas/.test(node.textContent));
+openComments.fire('click'); await flush();
+const deleteComment = find($('community-post-list'), node => node.tag === 'button' && /Apagar meu comentário/.test(node.textContent));
+assert.ok(deleteComment, 'Autora pode apagar o próprio comentário mesmo no Free');
+await deleteComment.fire('click'); await flush();
+assert.deepEqual(writes.at(-1), ['delete-comment', 'comment-1']);
 $('community-post-text').value = 'Novo pensamento de hoje';
 await $('community-post-form').fire('submit'); await flush();
 assert.equal(writes.at(-1)?.[0], 'post', 'Publicação usa posts do Android');
 assert.equal(writes.at(-1)?.[1].usuario_id, me);
+const ownPostDelete = find($('community-post-list'), node => node.tag === 'button' && /Apagar minha publicação/.test(node.textContent));
+assert.ok(ownPostDelete, 'Botão de excluir publicação própria está visível');
+allowDelete = false;
+await ownPostDelete.fire('click'); await flush();
+assert.equal(posts.some(post => post.id === 'post-2'), true, 'Cancelamento preserva publicação');
+allowDelete = true;
+await ownPostDelete.fire('click'); await flush();
+assert.deepEqual(writes.at(-1), ['delete-post', 'post-2']);
+assert.equal(posts.some(post => post.id === 'post-2'), false, 'Exclusão confirmada remove a publicação');
 
 module.openQuestions(); await flush();
 assert.ok(find($('community-question-list'), node => node.textContent === 'Como aprender sobre as estrelas?'), 'Perguntas aparecem no Afinzer Responde');
@@ -121,4 +145,12 @@ assert.ok(award, 'Autor da pergunta pode reconhecer resposta de Beatriz');
 await award.fire('click'); await flush();
 assert.deepEqual(writes.at(-1), ['accepted', { resposta_util_id: 'resposta-1' }]);
 assert.ok(find(q2, node => node.textContent === '✅ Beatriz'), 'Resposta aceita aparece destacada');
+const ownAnswer = find(q1, node => node.tag === 'button' && /Apagar minha resposta/.test(node.textContent));
+assert.ok(ownAnswer, 'Pode apagar a própria resposta em pergunta de outra pessoa');
+await ownAnswer.fire('click'); await flush();
+assert.deepEqual(writes.at(-1), ['delete-answer', 'resposta-2']);
+const ownQuestion = find(q2, node => node.tag === 'button' && /Apagar minha pergunta/.test(node.textContent));
+assert.ok(ownQuestion, 'Pode apagar a própria pergunta');
+await ownQuestion.fire('click'); await flush();
+assert.deepEqual(writes.at(-1), ['delete-question', 'pergunta-2']);
 console.log('OK: mural individual, feed Android, curtidas, publicações, perguntas, respostas, seleção útil, 1000 estrelas e 5000 diamante.');

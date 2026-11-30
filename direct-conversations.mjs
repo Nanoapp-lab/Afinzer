@@ -48,6 +48,24 @@ export function initDirectConversations({ $, api, rpc, make, getAccess, restrict
           stamp.dateTime = message.created_at;
           heading.append(stamp);
         }
+        if (mine) {
+          const remove = make('button', 'message-delete delete-action', '🗑 Apagar');
+          remove.type = 'button';
+          remove.setAttribute('aria-label', 'Apagar minha mensagem privada para todos');
+          remove.addEventListener('click', async () => {
+            if (remove.disabled || !window.confirm('Apagar esta mensagem privada definitivamente para você e a outra pessoa?')) return;
+            remove.disabled = true;
+            try {
+              const deleted = await rpc('apagar_minha_mensagem_direta', { p_mensagem_id: message.id });
+              if (deleted !== true) throw new Error('Exclusão não confirmada');
+              if (active === chat) await loadMessages();
+            } catch {
+              if (active === chat) feedback('Não foi possível apagar esta mensagem privada.', true);
+              remove.disabled = false;
+            }
+          });
+          heading.append(remove);
+        }
         bubble.append(heading);
         const content = make('p', 'message-text', message.conteudo || '');
         if (textColors.get(message.remetente_id)) content.style.color = textColors.get(message.remetente_id);

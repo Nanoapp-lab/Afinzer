@@ -83,6 +83,10 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 .community-inline-status:empty{display:none}
 .community-mini-action{background:#50305f;color:#f7ecfc;border:1px solid #9770af;border-radius:12px;padding:10px 13px;font-weight:750}
 .community-mini-action:hover:not(:disabled){background:#753d90}
+.delete-action{border-color:#b8788b!important;color:#ffe6ec!important;background:#603047!important}
+.delete-action:hover:not(:disabled),.delete-action:focus-visible{background:#873f5e!important;outline-color:#ffc3d7}
+.delete-action:disabled{opacity:.55;cursor:wait}
+.message-delete{margin-left:auto;border:1px solid #a66b87;border-radius:9px;padding:3px 9px;font-size:.73rem;font-weight:700;white-space:nowrap;cursor:pointer}
 .community-report{margin-left:auto;background:transparent;border:0;color:#c7b5d1;font-size:.83rem}
 .community-comments,.community-answers{border-top:1px solid #674678;margin-top:18px;padding-top:16px;display:grid;gap:12px}
 .community-comments[hidden],.community-answers[hidden]{display:none}
@@ -135,7 +139,7 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 .room-card .room-countdown{display:inline-flex;width:fit-content;margin:7px 0 0;border:1px solid #89649a;border-radius:9px;background:#24162f;color:#f1d9ff;font-size:.83rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;padding:5px 9px}
 .room-countdown.ending-soon{background:#5b3c1f;border-color:#c38c48;color:#ffe5a3}
 .room-countdown.ending-now{background:#662737;border-color:#d86d88;color:#ffe1e9}
-.room-card .room-actions{justify-content:flex-end;gap:12px;flex-wrap:nowrap}.room-card .lock-label{font-size:.75rem;max-width:155px;line-height:1.4;text-align:right}.room-card .primary-action,.room-card .outline-action{min-height:39px;padding:9px 12px;white-space:nowrap}
+.room-card .room-actions{justify-content:flex-end;gap:12px;flex-wrap:wrap}.room-card .lock-label{font-size:.75rem;max-width:155px;line-height:1.4;text-align:right}.room-card .primary-action,.room-card .outline-action{min-height:39px;padding:9px 12px;white-space:nowrap}
 .rooms-pages{max-width:1100px;display:flex;justify-content:center;align-items:center;gap:18px;margin-top:18px;color:#e5c3f1;font-weight:750}.rooms-pages .outline-action{margin:0;min-height:40px}
 .room-card .room-subject{font-size:1.02rem;margin-bottom:0}
 .room-card .outline-action,.room-card .primary-action{margin:0;font-size:.87rem}
