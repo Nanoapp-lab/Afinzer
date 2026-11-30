@@ -36,6 +36,17 @@
 .portal-alert.success{border-color:#81c9bd;background:#18413d;color:#d5fcf5}
 .portal-subtle{font-size:.85rem;color:#ad9fbd}
 .portal-status{margin-top:15px;min-height:1.5em}
+.password-help{text-align:right;margin:-7px 0 19px}
+.password-help a,.account-security a{color:#e7b6ff;text-decoration:underline;text-underline-offset:3px}
+.password-help a:hover,.account-security a:hover{color:#fff}
+.account-security{border-top:1px solid #684777;margin-top:22px;padding-top:22px;scroll-margin-top:30px}
+.account-security h3{font-size:1.2rem;margin:0 0 9px}
+.account-security p{line-height:1.6}
+.password-details{margin:18px 0;border:1px solid #8253a1;border-radius:13px;background:#2b1b39;padding:18px}
+.password-details summary{cursor:pointer;color:#f0d8ff;font-weight:800;list-style-position:inside}
+.password-details[open] summary{margin-bottom:20px}
+.password-details .portal-field input{background:#170e22}
+.password-details .portal-alert{margin-top:16px}
 .portal-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #a36fcc;border-radius:100px;padding:6px 12px;font-size:.75rem;font-weight:750;color:#e4c7fc}
 .portal-pill.ready{color:#b5f2c9;border-color:#4f8d73}
 .portal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 26px}

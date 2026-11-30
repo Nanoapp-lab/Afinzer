@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://bzjwgvnyfunlwxfzbbbc.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Entrar na conta | Afinzer</title>
   <link rel="icon" href="assets/afinzer-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="perfil.css">
+  <script src="senha-retorno.js"></script>
   <script type="module" src="portal.js"></script>
   <script type="module" src="senha.js"></script>
 </head>
@@ -28,6 +29,7 @@
     <section id="login-card" class="portal-card" aria-labelledby="login-title"><h2 id="login-title">Entrar na minha conta</h2>
       <form id="login-form" autocomplete="on"><div class="portal-field"><label for="email">E-mail</label><input id="email" name="email" type="email" inputmode="email" autocomplete="username" maxlength="254" required></div>
         <div class="portal-field"><label for="senha">Senha</label><div class="password-control"><input id="senha" name="senha" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="senha" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+        <p class="password-help"><a href="recuperar-senha.html">Esqueceu sua senha?</a></p>
         <button id="login-submit" class="portal-button" type="submit">Entrar com segurança</button>
       </form><p id="portal-message" class="portal-status" role="status" aria-live="polite"></p>
       <div class="portal-actions"><a class="btn secondary" href="cadastro.html">Participar do Beta gratuito</a></div><p class="portal-subtle">Vagas limitadas por ordem de cadastro, sem convite. Exclusivo para maiores de 18 anos. Você usa a mesma conta no site e no aplicativo. Não solicitamos dados de pagamento.</p>

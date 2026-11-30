@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100a1b"><meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://bzjwgvnyfunlwxfzbbbc.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Recuperar senha | Afinzer</title>
+  <link rel="icon" href="assets/afinzer-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="perfil.css">
+  <script type="module" src="senha-recuperacao.js"></script>
+</head>
+<body data-password-page="request">
+  <header class="header shell"><a class="brand" href="index.html"><img class="brand-logo" src="assets/afinzer-logo-animado.gif" alt="Afinzer" width="264" height="77"></a><a href="entrar.html">Voltar ao login</a></header>
+  <main class="shell portal-layout">
+    <div class="portal-heading"><span class="section-kicker">SEGURANÇA DA CONTA</span><h1>Recupere sua senha.</h1><p>Vamos enviar um link para o e-mail cadastrado na sua conta Afinzer.</p></div>
+    <section class="portal-card" aria-labelledby="recovery-title"><h2 id="recovery-title">Esqueci minha senha</h2>
+      <form id="recovery-request-form" autocomplete="on">
+        <div class="portal-field"><label for="recovery-email">E-mail da sua conta</label><input id="recovery-email" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" required></div>
+        <button id="recovery-request-submit" type="submit" class="portal-button">Enviar link de recuperação</button>
+      </form>
+      <p id="recovery-request-status" class="portal-status" role="status" aria-live="polite"></p>
+      <p class="portal-subtle">Se o e-mail estiver cadastrado, você receberá as instruções. Confira também a pasta de spam. Não informe sua senha a ninguém.</p>
+      <div class="portal-actions"><a href="entrar.html" class="btn secondary">Voltar para entrar</a></div>
+    </section>
+  </main>
+  <footer class="footer"><div class="shell footer-bottom"><span>Afinzer • Recuperação segura</span><span class="design-credit">Designed by <strong>Zetriv Technologies LTDA</strong></span></div></footer>
+</body>
+</html>
