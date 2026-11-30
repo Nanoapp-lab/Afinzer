@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DECK_REFRESH_MS, initDiscoveries, planDeckRenewal } from './deck-conexoes.js';
+
+const deckStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
+assert.match(deckStyles, /\.deck-cover\{[^}]*object-fit:contain/, 'A foto principal deve aparecer inteira, sem recorte do rosto');
+assert.match(deckStyles, /\.deck-cover-backdrop\{[^}]*filter:blur/, 'O fundo suavizado deve preencher as margens do retrato');
 
 const referenceTime = Date.parse('2026-11-30T12:00:00Z');
 const hoursAgo = hours => new Date(referenceTime - hours * 60 * 60 * 1000).toISOString();
@@ -162,6 +167,7 @@ const photoTwo = find(premiumSide, node => node.attributes['aria-label'] === 'Mo
 assert.ok(photoTwo, 'Premium mostra galeria no painel lateral');
 photoTwo.fire('click');
 assert.ok(find(roots.get('deck-card-area'), node => node.className === 'deck-cover').src.includes('bia2.jpg'), 'Clicar miniatura troca a foto grande');
+assert.ok(find(roots.get('deck-card-area'), node => node.className === 'deck-cover-backdrop').src.includes('bia2.jpg'), 'O fundo acompanha a foto selecionada');
 assert.equal(find(roots.get('deck-card-area'), node => node.textContent === 'Ver perfil'), null, 'Premium também não exibe Ver perfil no Deck');
 tabButtons[1].fire('click');
 find(roots.get('connections-list'), node => node.textContent === 'Ver perfil').fire('click');

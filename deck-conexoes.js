@@ -203,7 +203,11 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     surface.setAttribute('role', 'group');
     surface.setAttribute('aria-label', `Perfil de ${name(person)}. Use o botão Passar para avançar sem curtir, ou o botão Curtir para demonstrar interesse.`);
     let coverImage = null;
+    let backdropImage = null;
     if (photo(person)) {
+      backdropImage = avatar(person, 'deck-cover-backdrop');
+      backdropImage.setAttribute('aria-hidden', 'true');
+      surface.append(backdropImage);
       coverImage = avatar(person, 'deck-cover');
       surface.append(coverImage);
     } else {
@@ -323,6 +327,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
         });
         controls.forEach((button, index) => button.addEventListener('click', () => {
           coverImage.src = photos[index];
+          if (backdropImage) backdropImage.src = photos[index];
           controls.forEach((item, photoIndex) => item.setAttribute('aria-pressed', String(photoIndex === index)));
         }));
         controls[0].setAttribute('aria-pressed', 'true');
