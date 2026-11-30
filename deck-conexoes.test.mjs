@@ -1,5 +1,30 @@
 import assert from 'node:assert/strict';
-import { initDiscoveries } from './deck-conexoes.js';
+import { DECK_REFRESH_MS, initDiscoveries, planDeckRenewal } from './deck-conexoes.js';
+
+const referenceTime = Date.parse('2026-11-30T12:00:00Z');
+const hoursAgo = hours => new Date(referenceTime - hours * 60 * 60 * 1000).toISOString();
+const renewal = planDeckRenewal({
+  profiles: [
+    { id: 'novo' }, { id: 'curtido-antigo' }, { id: 'passado-antigo' },
+    { id: 'curtido-recente' }, { id: 'passado-recente' }, { id: 'bloqueado' }, { id: 'eu' }
+  ], uid: 'eu', nowMs: referenceTime,
+  outgoing: [
+    { destinatario_id: 'curtido-antigo', created_at: hoursAgo(25) },
+    { destinatario_id: 'curtido-recente', created_at: hoursAgo(23) },
+    { destinatario_id: 'passado-antigo', created_at: hoursAgo(26) }
+  ],
+  passes: [
+    { descartado_id: 'passado-antigo', created_at: hoursAgo(25) },
+    { descartado_id: 'passado-recente', created_at: hoursAgo(1) }
+  ],
+  blocked: new Set(['bloqueado'])
+});
+assert.deepEqual(renewal.people.map(item => item.id), ['novo', 'curtido-antigo', 'passado-antigo']);
+assert.equal(renewal.nextRefreshAt, referenceTime + 60 * 60 * 1000, 'Curtida recente renova depois de 24h');
+assert.equal(DECK_REFRESH_MS, 86_400_000);
+const exactly24h = planDeckRenewal({ profiles: [{ id: 'alguem' }], uid: 'eu', nowMs: referenceTime,
+  outgoing: [{ destinatario_id: 'alguem', created_at: hoursAgo(24) }] });
+assert.deepEqual(exactly24h.people.map(item => item.id), ['alguem'], 'Ao completar 24h o perfil pode voltar');
 
 class FakeNode {
   constructor(tag = 'div') {
@@ -42,9 +67,12 @@ const api = {
     if (path.includes('/perfis_app?')) return people;
     if (path.includes('/sintonias?')) return sent;
     if (path.includes('/bloqueios_usuario?')) return [];
-    if (path.includes('/descartes_deck?') && opts.method !== 'POST') return passed.map(descartado_id => ({ descartado_id }));
+    if (path.includes('/descartes_deck?') && opts.method !== 'POST') return passed;
     if (path.includes('/descartes_deck?') && opts.method === 'POST') {
-      passed.push(JSON.parse(opts.body).descartado_id); return [{ ok: true }];
+      const descartado_id = JSON.parse(opts.body).descartado_id;
+      const row = { descartado_id, created_at: new Date().toISOString() };
+      passed = passed.filter(item => item.descartado_id !== descartado_id).concat(row);
+      return [row];
     }
     if (path.includes('/usuarios?')) return [{ id: 'pessoa-a', disponibilidade_publica: 'Ocupado' }];
     return null;
@@ -53,7 +81,7 @@ const api = {
 const rpc = async (name, params = {}) => {
   if (name === 'curtir_usuario') {
     likes++;
-    sent.unshift({ destinatario_id: params.p_destinatario_id, status: 'pendente' });
+    sent.unshift({ destinatario_id: params.p_destinatario_id, status: 'pendente', created_at: new Date().toISOString() });
     return false;
   }
   if (name === 'minhas_curtidas_recebidas') return {
@@ -92,7 +120,7 @@ assert.equal(likes, 0, 'gesto direita não pode curtir');
 surface.fire('pointerdown', { button: 0, pointerId: 1, clientX: 110, clientY: 10 });
 surface.fire('pointerup', { pointerId: 1, clientX: 10, clientY: 12 });
 await flush();
-assert.deepEqual(passed, ['pessoa-a'], 'gesto esquerda deve passar no servidor');
+assert.deepEqual(passed.map(row => row.descartado_id), ['pessoa-a'], 'gesto esquerda deve passar no servidor');
 surface = find(roots.get('deck-card-area'), node => node.className === 'deck-swipe-surface');
 surface.fire('pointerdown', { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
 surface.fire('pointerup', { pointerId: 1, clientX: 110, clientY: 12 });
@@ -105,7 +133,7 @@ const passButton = find(roots.get('deck-card-area'), node => node.textContent ==
 assert.ok(passButton, 'O site precisa ter um botão Passar explícito');
 passButton.fire('click');
 await flush();
-assert.deepEqual(passed, ['pessoa-a', 'pessoa-b'], 'Passar pelo botão registra o descarte no servidor');
+assert.deepEqual(passed.map(row => row.descartado_id), ['pessoa-a', 'pessoa-b'], 'Passar pelo botão registra o descarte no servidor');
 assert.equal(likes, 1, 'Passar pelo botão não deve enviar curtida');
 
 await free.openConnections();
@@ -121,6 +149,8 @@ assert.ok(countFree, 'Free vê quantidade de recebidas');
 assert.equal(find(roots.get('connections-list'), node => node.textContent === 'Ana'), null, 'Free não vê identidade de recebidas');
 
 isPremium = true;
+passed = [];
+sent = [{ destinatario_id: 'pessoa-a', status: 'pendente', created_at: new Date().toISOString() }];
 const premium = create(true);
 await premium.openConnections();
 await premium.openDeck();
@@ -178,4 +208,29 @@ assert.ok(secondPhoto, 'Premium pode escolher as demais fotos sem abrir modal');
 secondPhoto.fire('click');
 const cover = find(roots.get('deck-card-area'), node => node.className === 'deck-cover');
 assert.ok(cover.src.includes('bia2.jpg'), 'Miniatura altera a foto grande no Deck');
-console.log('OK: Deck, Passar, gestos, modal de perfil, galeria Premium, Free e ocultação de recebidas.');
+
+// Curtidas antigas reaparecem, mas nunca podem ser enviadas de novo.
+passed = [];
+sent = [
+  { destinatario_id: 'pessoa-a', status: 'pendente', created_at: new Date(Date.now() - DECK_REFRESH_MS - 60_000).toISOString() },
+  { destinatario_id: 'perfil-nao-publico', status: 'pendente', created_at: hoursAgo(48) }
+];
+const oldLikes = create(false);
+await oldLikes.openDeck();
+assert.ok(find(roots.get('deck-card-area'), node => node.textContent.startsWith('Bia, ')), 'Pessoas não vistas aparecem primeiro');
+find(roots.get('deck-card-area'), node => node.textContent === '✕ Passar').fire('click');
+await flush();
+assert.ok(find(roots.get('deck-card-area'), node => node.textContent.startsWith('Ana, ')), 'Curtida antiga volta após 24 horas');
+const alreadyLiked = find(roots.get('deck-card-area'), node => node.textContent === '✓ Interesse já enviado');
+assert.ok(alreadyLiked?.disabled, 'Não pode curtir novamente um perfil já curtido');
+const priorLikes = likes;
+alreadyLiked.fire('click');
+await flush();
+assert.equal(likes, priorLikes, 'Mesmo que o clique seja disparado, não envia curtida duplicada');
+await oldLikes.openConnections();
+tabButtons[1].fire('click');
+assert.ok(find(roots.get('connections-list'), node => node.textContent === 'Ana'), 'Curtida antiga continua em Enviadas');
+assert.ok(find(roots.get('connections-list'), node => node.className === 'muted-note'), 'Curtida de perfil não público recebe aviso');
+assert.equal(find(roots.get('connections-list'), node => node.textContent === 'Perfil indisponível'), null,
+  'Perfil indisponível não recebe cartão interativo');
+console.log('OK: renovação após 24h, curtidas preservadas, perfis indisponíveis ocultos, gestos, Premium e Free.');
