@@ -102,6 +102,10 @@ async function redirectToLogin() {
 }
 
 async function initLogin() {
+  if (new URLSearchParams(location.search).get('senha') === 'alterada') {
+    setMessage('Sua senha foi alterada. Entre com a nova senha.');
+    history.replaceState(null, '', location.pathname);
+  }
   // A escolha não aparece antes da autenticação, nem para usuários comuns.
   // O e-mail apenas identifica qual conta mostra a escolha; permissões de
   // moderação continuam conferidas pelo RPC protegido no Supabase.
@@ -162,6 +166,36 @@ async function initAccount() {
     if (!user?.id) return redirectToLogin();
     element('account-email').textContent = user.email || 'Conta autenticada';
     element('account-content').hidden = false;
+    const securityDetails = element('change-password-details');
+    if (location.hash === '#seguranca') securityDetails.open = true;
+    element('change-password-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = element('change-password-submit');
+      const status = element('change-password-status');
+      submit.disabled = true;
+      status.className = 'portal-status';
+      status.textContent = 'Conferindo sua senha atual…';
+      try {
+        const { changePasswordWithCurrent } = await import('./senha-fluxo.mjs');
+        await changePasswordWithCurrent({
+          email: user.email,
+          currentPassword: element('password-current').value,
+          password: element('password-new').value,
+          confirmation: element('password-repeat').value,
+          request: http
+        });
+        clearSession();
+        form.reset();
+        form.hidden = true;
+        element('password-login-link').hidden = false;
+        status.className = 'portal-alert success portal-status';
+        status.textContent = 'Senha alterada com sucesso! Entre novamente usando a nova senha.';
+      } catch (error) {
+        status.className = 'portal-alert error portal-status';
+        status.textContent = error.message || 'Não foi possível alterar a senha. Tente novamente.';
+      } finally { submit.disabled = false; }
+    });
     setMessage('Sessão autenticada.');
     try { element('admin-link').hidden = !(await isAdmin()); }
     catch { element('admin-link').hidden = true; }

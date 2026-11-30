@@ -7,6 +7,7 @@
   <title>Meu perfil | Afinzer</title>
   <link rel="icon" href="assets/afinzer-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="perfil.css">
   <script type="module" src="portal.js"></script>
+  <script type="module" src="senha.js"></script>
 </head>
 <body data-portal-page="account">
   <header class="header shell"><a class="brand" href="index.html"><img class="brand-logo" src="assets/afinzer-logo-animado.gif" alt="Afinzer — balões em movimento" width="264" height="77"></a><a href="index.html">← Site público</a></header>
@@ -16,6 +17,22 @@
       <h2 id="account-title">Minha conta</h2><p id="portal-message" role="status" aria-live="polite">Verificando sua sessão...</p>
       <div id="account-content" hidden>
         <div class="account-toolbar"><p>Conectado como <strong id="account-email"></strong></p><div class="portal-actions"><a id="admin-link" href="admin.html" class="btn secondary" hidden>Moderação</a><button type="button" id="logout" class="portal-button secondary">Sair da conta</button></div></div>
+        <section id="seguranca" class="account-security" aria-labelledby="security-heading">
+          <h3 id="security-heading">🔒 Segurança da conta</h3>
+          <p class="portal-subtle">Altere sua senha usando a senha atual. A mudança vale para o site e para o aplicativo Android.</p>
+          <details id="change-password-details" class="password-details">
+            <summary>Alterar minha senha</summary>
+            <form id="change-password-form" autocomplete="on">
+              <div class="portal-field"><label for="password-current">Senha atual</label><div class="password-control"><input id="password-current" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="password-current" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+              <div class="portal-field"><label for="password-new">Nova senha</label><div class="password-control"><input id="password-new" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="password-toggle" data-toggle-password="password-new" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+              <div class="portal-field"><label for="password-repeat">Confirmar nova senha</label><div class="password-control"><input id="password-repeat" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="password-toggle" data-toggle-password="password-repeat" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+              <button id="change-password-submit" type="submit" class="portal-button">Salvar nova senha</button>
+            </form>
+            <p id="change-password-status" class="portal-status" role="status" aria-live="polite"></p>
+            <a id="password-login-link" class="btn secondary" href="entrar.html?senha=alterada" hidden>Entrar novamente</a>
+          </details>
+          <p class="portal-subtle">Esqueceu a senha atual? <a href="recuperar-senha.html">Recupere pelo e-mail cadastrado.</a></p>
+        </section>
       </div>
     </section>
     <section id="profile-panel" class="portal-card wide profile-section" aria-labelledby="profile-title" hidden>

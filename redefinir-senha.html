@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100a1b"><meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://bzjwgvnyfunlwxfzbbbc.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Definir nova senha | Afinzer</title>
+  <link rel="icon" href="assets/afinzer-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="perfil.css">
+  <script type="module" src="senha.js"></script>
+  <script type="module" src="senha-recuperacao.js"></script>
+</head>
+<body data-password-page="reset">
+  <header class="header shell"><a class="brand" href="index.html"><img class="brand-logo" src="assets/afinzer-logo-animado.gif" alt="Afinzer" width="264" height="77"></a><a href="entrar.html">Voltar ao login</a></header>
+  <main class="shell portal-layout">
+    <div class="portal-heading"><span class="section-kicker">SEGURANÇA DA CONTA</span><h1>Crie sua nova senha.</h1><p>Use uma senha diferente das anteriores para proteger sua conta.</p></div>
+    <section class="portal-card" aria-labelledby="reset-title"><h2 id="reset-title">Redefinir senha</h2>
+      <p id="recovery-reset-status" class="portal-status" role="status" aria-live="polite">Conferindo o link de recuperação…</p>
+      <form id="recovery-reset-form" hidden>
+        <div class="portal-field"><label for="recovery-password">Nova senha</label><div class="password-control"><input id="recovery-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="password-toggle" data-toggle-password="recovery-password" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+        <div class="portal-field"><label for="recovery-password-confirm">Confirmar nova senha</label><div class="password-control"><input id="recovery-password-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><button type="button" class="password-toggle" data-toggle-password="recovery-password-confirm" aria-label="Mostrar senha" aria-pressed="false">👁 Mostrar</button></div></div>
+        <button id="recovery-reset-submit" type="submit" class="portal-button">Salvar nova senha</button>
+      </form>
+      <div class="portal-actions"><a href="recuperar-senha.html" class="btn secondary">Solicitar outro link</a><a id="recovery-login-link" href="entrar.html?senha=alterada" class="btn secondary" hidden>Entrar com a nova senha</a></div>
+    </section>
+  </main>
+  <footer class="footer"><div class="shell footer-bottom"><span>Afinzer • Recuperação segura</span><span class="design-credit">Designed by <strong>Zetriv Technologies LTDA</strong></span></div></footer>
+</body>
+</html>
