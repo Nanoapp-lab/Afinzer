@@ -283,7 +283,7 @@ export async function initProfile({ authenticated, getToken, user, apiBase, publ
     });
     byId('profile-panel').hidden = false;
     renderGallery();
-    configureCitySelectors().catch(() => {});
+    await configureCitySelectors();
     status(profile ? 'Seu perfil está pronto para edição.' : 'Complete seus dados para criar seu perfil.');
   } catch {
     byId('profile-panel').hidden = false;

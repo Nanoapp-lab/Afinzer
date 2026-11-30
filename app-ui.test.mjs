@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { initWebApp } from './app.js';
 
 class FakeNode {
@@ -54,6 +55,8 @@ globalThis.window = { scrollTo() {}, alert() {}, addEventListener() {}, localSto
 globalThis.history = { replaceState() {} };
 let reloads = 0;
 globalThis.location = { hash: '', reload: () => { reloads++; } };
+const brazilianCities = JSON.parse(await readFile(new URL('./cidades_brasil.json', import.meta.url), 'utf8'));
+globalThis.fetch = async () => ({ ok: true, json: async () => brazilianCities });
 
 const uid = 'usuario-teste';
 let color = '#FF80AB';
@@ -291,8 +294,20 @@ assert.match(writes[0].id, /^public:assunto_[0-9a-f-]{36}$/, 'ID de sala segue o
 
 $('rooms-create').fire('click');
 $('create-room-type').value = 'cidade';
+$('create-room-type').fire('change');
+await flush();
+assert.equal($('create-room-city-fields').hidden, false, 'Campo UF/cidade aparece ao escolher sala por cidade');
+assert.equal($('create-room-detail').readOnly, true, 'Cidade não aceita texto livre enquanto a lista está disponível');
+assert.equal($('create-room-city-state').children.length, 28, 'Lista contém todas as 27 UFs');
+$('create-room-city-state').value = 'SP';
+$('create-room-city-state').fire('change');
+$('create-room-city-search').value = 'soroca';
+$('create-room-city-search').fire('input');
+assert.ok($('create-room-city-results').children.some(option => option.value === 'Sorocaba'), 'Busca filtra cidades do estado');
+$('create-room-city-results').value = 'Sorocaba';
+$('create-room-city-results').fire('change');
 $('create-room-name').value = 'Amizades em Sorocaba';
-$('create-room-detail').value = 'Sorocaba - SP';
+assert.equal($('create-room-detail').value, 'Sorocaba - SP', 'Cidade escolhida preenche campo enviado ao servidor');
 $('create-room-duration').value = '24';
 $('create-room-form').fire('submit');
 await flush();

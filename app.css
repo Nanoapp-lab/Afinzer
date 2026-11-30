@@ -276,6 +276,15 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 .create-room-dialog input,.create-room-dialog select{border:1px solid #75518e;background:#170f24;color:#f9ecff;border-radius:12px;font:inherit;padding:14px}
 .create-room-dialog form>.primary-action{margin-top:16px}.create-room-dialog form>p{color:#ebbded;min-height:20px;margin:8px 0 0}
 .create-room-dialog form>.room-lifetime-note{font-size:.84rem;color:#cdb5d5;line-height:1.5;margin:2px 0 3px}
+.room-city-fields{display:flex;flex-direction:column;gap:9px}
+.room-city-fields[hidden],.room-city-results[hidden]{display:none}
+.room-city-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+.create-room-dialog .room-city-controls input,.create-room-dialog .room-city-controls select{width:100%;min-width:0}
+.create-room-dialog .room-city-results{width:100%;min-height:145px;padding:3px}
+.room-city-results option{padding:8px 10px}
+.room-city-helper{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d9c4e4;font-size:.83rem}
+.room-city-helper .quiet-button{flex:0 0 auto;padding:7px;font-size:.78rem}
+@media(max-width:550px){.room-city-controls{grid-template-columns:1fr}.room-city-helper{align-items:flex-start;flex-direction:column}}
 
 /* Deck e conexoes: mesmos perfis e curtidas do aplicativo. */
 .deck-heading{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:22px;max-width:1100px}
