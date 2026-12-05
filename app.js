@@ -469,7 +469,9 @@ function appendRoom(room) {
   const card = make('article', 'room-card');
   const byCity = Boolean(room.cidade?.trim());
   const info = make('div', 'room-main');
-  info.append(make('span', 'room-kind', byCity ? '📍 CIDADE' : '💬 ASSUNTO'));
+  const topic = normalizeSearch(room.assunto);
+  const symbol = /musica/.test(topic) ? '🎵' : /amizade/.test(topic) ? '🤝' : /namoro|relacionamento/.test(topic) ? '💜' : /game|jogo/.test(topic) ? '🎮' : /esporte|futebol/.test(topic) ? '⚽' : '💬';
+  info.append(make('span', 'room-kind', byCity ? '📍 CIDADE' : `${symbol} ASSUNTO`));
   info.append(make('h2', null, room.nome || 'Sala sem nome'));
   if (byCity) info.append(make('p', 'room-subject', room.cidade.trim()));
   else if (room.assunto && room.assunto !== room.nome) info.append(make('p', 'room-subject', room.assunto));
@@ -619,7 +621,7 @@ async function createRoom(event) {
     feedback.textContent = 'Escolha um estado (UF) e depois selecione a cidade na lista.';
     return;
   }
-  if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || duration !== 24) {
+  if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || ![2, 3, 6, 12, 24].includes(duration)) {
     feedback.textContent = 'Informe nome, assunto ou cidade e uma duração válida para a sala.';
     return;
   }
@@ -629,12 +631,13 @@ async function createRoom(event) {
   try {
     await restriction();
     // A criação é autorizada e validada no servidor, incluindo o Premium de teste.
-    // O cliente não pode definir criador, identificador nem prazo da sala.
-    const result = await rpc('criar_sala_premium', {
+    // O servidor valida a duração escolhida e define criador, identificador e expiração.
+    const result = await rpc('criar_sala_premium_com_duracao', {
       p_nome: name,
       p_tipo: type,
       p_cidade: type === 'cidade' ? detail : '',
-      p_assunto: type === 'assunto' ? detail : ''
+      p_assunto: type === 'assunto' ? detail : '',
+      p_duracao_horas: duration
     });
     if (!result || typeof result.id !== 'string' || !result.id.startsWith(`public:${type}_`)) {
       throw new Error('Gravação não confirmada');
