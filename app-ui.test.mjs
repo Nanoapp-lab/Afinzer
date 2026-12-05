@@ -183,7 +183,7 @@ const api = {
       && (!search || [room.nome, room.assunto, room.cidade].some(value => value.toLocaleLowerCase('pt-BR').includes(search))))
       .slice(Number(params.get('offset') || 0), Number(params.get('offset') || 0) + Number(params.get('limit') || 100));
   }
-    if (path.includes('/rpc/criar_sala_premium')) {
+    if (path.includes('/rpc/criar_sala_premium_com_duracao')) {
       if (!premiumActive) throw new Error('Premium obrigatório');
       const params = JSON.parse(opts.body);
       const row = {
@@ -192,8 +192,8 @@ const api = {
         assunto: params.p_tipo === 'cidade' ? 'Cidade' : params.p_assunto,
         cidade: params.p_tipo === 'cidade' ? params.p_cidade : '',
         criador_id: uid,
-        duracao_horas: 24,
-        expira_em: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+        duracao_horas: params.p_duracao_horas,
+        expira_em: new Date(Date.now() + params.p_duracao_horas * 60 * 60 * 1000).toISOString()
       };
       rooms.push(row); writes.push({ ...row, params }); return row;
     }
@@ -323,14 +323,14 @@ $('create-room-duration').value = '168';
 $('create-room-form').fire('submit');
 assert.match($('create-room-feedback').textContent, /duração válida/, 'Sete dias não é mais uma duração permitida');
 assert.equal(writes.length, 0, 'Duração rejeitada não gera sala no banco');
-$('create-room-duration').value = '24';
+$('create-room-duration').value = '3';
 $('create-room-form').fire('submit');
 await flush();
 assert.equal(writes[0].nome, 'Conversa legal', 'Nova sala grava no mesmo banco');
-assert.equal(writes[0].duracao_horas, 24, 'Servidor define a duração em 24 horas');
+assert.equal(writes[0].duracao_horas, 3, 'Servidor respeita a duração selecionada');
 assert.deepEqual(writes[0].params, {
-  p_nome: 'Conversa legal', p_tipo: 'assunto', p_cidade: '', p_assunto: 'Cinema'
-}, 'Criação usa somente os quatro parâmetros permitidos pela RPC segura');
+  p_nome: 'Conversa legal', p_tipo: 'assunto', p_cidade: '', p_assunto: 'Cinema', p_duracao_horas: 3
+}, 'Criação usa somente os cinco parâmetros permitidos pela RPC segura');
 assert.ok(new Date(writes[0].expira_em).getTime() > Date.now(), 'Servidor registra data futura para encerrar a sala');
 assert.match(writes[0].id, /^public:assunto_[0-9a-f-]{36}$/, 'ID de sala segue o padrão Android');
 
@@ -354,7 +354,7 @@ $('create-room-duration').value = '24';
 $('create-room-form').fire('submit');
 await flush();
 assert.deepEqual(writes[1].params, {
-  p_nome: 'Amizades em Sorocaba', p_tipo: 'cidade', p_cidade: 'Sorocaba - SP', p_assunto: ''
+  p_nome: 'Amizades em Sorocaba', p_tipo: 'cidade', p_cidade: 'Sorocaba - SP', p_assunto: '', p_duracao_horas: 24
 }, 'Criação de sala por cidade chama a mesma RPC com a cidade correta');
 assert.match(writes[1].id, /^public:cidade_[0-9a-f-]{36}$/, 'Servidor cria identificador válido de sala por cidade');
 
