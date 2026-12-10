@@ -16,3 +16,17 @@ import {orderErrorMessage} from './billing-sandbox.mjs';
 assert.match(orderErrorMessage(new Error('MP_APP_MISMATCH')),/N.º da aplicação/);
 assert.match(orderErrorMessage(new Error('MP_ORDER_HTTP_400')),/HTTP 400/);
 assert.doesNotMatch(orderErrorMessage(new Error('segredo-privado')),/segredo-privado/);
+
+import {recoveryRecord,storedBillingRecord,safeTestCheckout} from './billing-sandbox.mjs';
+const attempt='d4a286f9-b9bc-4b42-9ea7-a2cfeeb27fde',order='ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9';
+assert.deepEqual(recoveryRecord('afinzer-sandbox-'+attempt,order),{attempt,id:order});
+assert.equal(recoveryRecord(attempt,'ORDREAL123'),null);
+assert.equal(recoveryRecord('wrong',order),null);
+assert.deepEqual(storedBillingRecord(JSON.stringify({attempt,id:order}),null),{attempt,id:order});
+assert.deepEqual(storedBillingRecord(null,JSON.stringify({attempt,id:order})),{attempt,id:order});
+assert.equal(storedBillingRecord('invalid',null),null);
+const pending={environment:'test',premium_activated:false,state:'pendente',id:order,checkout:'https://www.mercadopago.com.br/checkout/v1/redirect?order_id='+order};
+assert.equal(safeTestCheckout(pending),pending.checkout);
+assert.equal(safeTestCheckout({...pending,state:'aprovado'}),null);
+assert.equal(safeTestCheckout({...pending,environment:'production'}),null);
+assert.throws(()=>safeTestCheckout({...pending,checkout:'https://example.invalid'}));
