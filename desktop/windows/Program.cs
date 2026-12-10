@@ -50,17 +50,30 @@ internal sealed class MainWindow : Form {
   try{
    using var doc=JsonDocument.Parse(e.WebMessageAsJson);var r=doc.RootElement;
    if(r.ValueKind!=JsonValueKind.Object||!r.TryGetProperty("type",out var type)||type.GetString()!="afinzer-media-read"||!r.TryGetProperty("id",out var id)||!Guid.TryParse(id.GetString(),out var req))return;
-   reading=true; object? media=null;
+   reading=true; object? media=null; var diagnostic="no-session";
    try{
     manager??=await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-    var current=manager.GetCurrentSession();
-    if(current!=null&&SourceKind(current.SourceAppUserModelId) is string source&&current.GetPlaybackInfo()?.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing){
-     var p=await current.TryGetMediaPropertiesAsync();var title=Clean(p.Title);
-     if(title.Length>0&&current.GetPlaybackInfo()?.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing&&manager.GetCurrentSession()?.SourceAppUserModelId==current.SourceAppUserModelId)
+    // Windows chooses a foreground media session, not necessarily the player that is playing.
+    // Prefer that session if supported, then inspect all other available sessions.
+    var preferred=manager.GetCurrentSession()?.SourceAppUserModelId;
+    var sessions=manager.GetSessions().OrderByDescending(s=>s.SourceAppUserModelId==preferred);
+    foreach(var session in sessions){
+     if(SourceKind(session.SourceAppUserModelId) is not string source)continue;
+     if(session.GetPlaybackInfo()?.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing){
+      if(diagnostic=="no-session")diagnostic="not-playing";
+      continue;
+     }
+     diagnostic="no-metadata";
+     try{
+      var p=await session.TryGetMediaPropertiesAsync();var title=Clean(p.Title);
+      if(title.Length==0||session.GetPlaybackInfo()?.PlaybackStatus!=GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)continue;
+      if(!manager.GetSessions().Any(s=>s.SourceAppUserModelId==session.SourceAppUserModelId))continue;
       media=new{source,title,artist=Clean(p.Artist),kind=p.PlaybackType==MediaPlaybackType.Video?"video":p.PlaybackType==MediaPlaybackType.Music?"music":"media"};
+      diagnostic="captured";break;
+     }catch{diagnostic="metadata-error";}
     }
-   }catch{manager=null;}
-   if(!IsDisposed&&AppPage(browser.Source?.AbsoluteUri))browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="afinzer-media-result",id=req.ToString(),media}));
+   }catch{manager=null;diagnostic="windows-error";}
+   if(!IsDisposed&&AppPage(browser.Source?.AbsoluteUri))browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="afinzer-media-result",id=req.ToString(),media,diagnostic}));
   }catch{}finally{reading=false;}
  }
  internal static string? SourceKind(string? s){
