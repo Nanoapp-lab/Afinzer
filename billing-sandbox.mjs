@@ -58,6 +58,18 @@ export function initBillingSandbox({authenticated,user}){
  const save=()=>{const v=JSON.stringify(record);try{localStorage.setItem(key,v);}catch{}try{sessionStorage.setItem(key,v);}catch{}};
  const call=(action,extra={})=>authenticated('/functions/v1/afinzer-pagamentos-teste',{method:'POST',body:JSON.stringify({action,...extra})});
  const experimentKey=key+'_anonymous_orders_v2';
+ const experiment=()=>{try{const e=JSON.parse(localStorage.getItem(experimentKey)||'null');return e&&recoveryRecord(e.attempt,e.id)&&typeof e.email==='string'?e:null;}catch{return null;}};
+ const active=experiment();
+ if(active?.id)record={attempt:active.attempt,id:active.id};
+ if(active)$('billing-buyer-email').value=active.email;
+ $('billing-person').textContent=user.email||'Administrador autenticado';
+ function showSummary(r,attempt){
+   const e=experiment();
+   $('billing-email').textContent=e?.attempt===attempt?e.email:'Não informado nesta tentativa';
+   const states={aprovado:'Aprovado',pendente:'Pendente',recusado:'Recusado',cancelado:'Cancelado',reembolsado:'Reembolsado'};
+   const el=$('billing-result');el.textContent=states[r.state]||'Não confirmado';el.dataset.state=r.state;
+   $('billing-confirmed').textContent=new Date().toLocaleString('pt-BR');
+ }
  const sync=()=>{$('billing-buyer-create').disabled=busy||!ready;$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
  const clearCheckout=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
  const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clearCheckout();$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
@@ -65,7 +77,7 @@ export function initBillingSandbox({authenticated,user}){
    clearCheckout();
    if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
    const url=safeTestCheckout(r);
-   record={attempt,id:r.id};save();
+   record={attempt,id:r.id};save();showSummary(r,attempt);
    $('billing-reference').value='afinzer-sandbox-'+attempt;$('billing-order-id').value=r.id;
    $('billing-status').textContent='Resultado simulado: '+r.state+'. Nenhum plano alterado.'+(r.state==='pendente'&&!url?' O Mercado Pago não retornou link de pagamento nesta consulta.':'');
    if(url){const a=$('billing-checkout');a.href=url;a.hidden=false;$('billing-checkout-area').hidden=false;}
@@ -76,7 +88,7 @@ export function initBillingSandbox({authenticated,user}){
    if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Pedido não localizado para esta referência. Confira o ID ou a referência original; nenhum pedido foi criado.';return;}
    display(r,candidate.attempt);
  }
- $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id){$('billing-status').textContent=result.message+' O pedido antigo foi preservado. Clique no novo teste anônimo para gerar o checkout correto.';}}}));
+ $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){const e=experiment();record=e?.id?{attempt:e.attempt,id:e.id}:stored()||record;if(record.id)await consult(record);}}));
  $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;if(record.id){await consult(record);return;}save();display(await call('criar',{attempt:record.attempt}));}));
  $('billing-buyer-create').addEventListener('click',()=>void run(async()=>{
    if(!ready)return;
@@ -93,10 +105,11 @@ export function initBillingSandbox({authenticated,user}){
    if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
    exp.id=r.id;localStorage.setItem(experimentKey,JSON.stringify(exp));display(r,exp.attempt);
  }));
- $('billing-check').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;await consult(record);}));
+ $('billing-check').addEventListener('click',()=>void run(async()=>{if(!ready)return;const e=experiment();record=e?.id?{attempt:e.attempt,id:e.id}:stored()||record;await consult(record);}));
  $('billing-recover').addEventListener('click',()=>void run(async()=>{if(!ready)return;const candidate=recoveryRecord($('billing-reference').value,$('billing-order-id').value);if(!candidate){$('billing-status').textContent='Informe a referência de tentativa válida e, opcionalmente, o ID ORDTST.';return;}await consult(candidate);}));
- $('billing-reset').addEventListener('click',()=>{if(busy||!window.confirm('Iniciar outra tentativa fictícia? O pedido anterior continuará existindo.'))return;record={attempt:crypto.randomUUID(),id:null};save();clearCheckout();$('billing-reference').value='';$('billing-order-id').value='';$('billing-status').textContent='Nova tentativa preparada.';sync();});
+ $('billing-reset').addEventListener('click',()=>{if(busy||!window.confirm('Iniciar outra tentativa fictícia? O pedido anterior continuará existindo.'))return;try{const e=experiment();if(e){localStorage.setItem(experimentKey+'_previous_'+e.attempt,JSON.stringify(e));localStorage.removeItem(experimentKey);}}catch{$('billing-status').textContent='Não foi possível preparar uma nova tentativa.';return;}record={attempt:crypto.randomUUID(),id:null};save();clearCheckout();$('billing-result').textContent='Não consultado';$('billing-result').dataset.state='';$('billing-email').textContent='—';$('billing-confirmed').textContent='—';$('billing-reference').value='';$('billing-order-id').value='';$('billing-status').textContent='Nova tentativa preparada.';sync();});
  if(record.id){$('billing-reference').value='afinzer-sandbox-'+record.attempt;$('billing-order-id').value=record.id;}
- if(stored())save();
+ if(stored()||active?.id)save();
  sync();
+ $('billing-diagnostic').click();
 }

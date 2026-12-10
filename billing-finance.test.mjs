@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {initBillingSandbox} from './billing-sandbox.mjs';
+const html=readFileSync(new URL('./pagamentos-teste.html',import.meta.url),'utf8');
+assert.match(html,/Central financeira/);assert.match(html,/<details class="billing-recovery">/);
+const nodes=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{value:'',dataset:{},addEventListener(k,fn){this[k+'Fn']=fn;},click(){this.clickFn?.();},removeAttribute(){}}]));
+globalThis.document={getElementById:id=>{assert.ok(nodes[id],id);return nodes[id];}};
+const key='afinzer_billing_test_admin',attempt='5b03f4db-440c-41db-97e1-bfc979a01bec',id='ORDTST01M9FGTDQ8JNG0JE7TE21328H6',values=new Map([[key,JSON.stringify({attempt,id})],[key+'_anonymous_orders_v2',JSON.stringify({attempt,id,email:'comprador@example.com'})]]);
+globalThis.localStorage=globalThis.sessionStorage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
+const actions=[];
+initBillingSandbox({user:{id:'admin',email:'admin@example.com'},authenticated:async(_,req)=>{const p=JSON.parse(req.body);actions.push(p.action);return p.action==='diagnostico'?{environment:'test',premium_activated:false,token_configured:true,seller_configured:true,credential_responded:true,verified:true,sandbox_enabled:true}:{environment:'test',premium_activated:false,id,state:'aprovado',checkout:null};}});
+await new Promise(resolve=>setTimeout(resolve,0));
+assert.deepEqual(actions,['diagnostico','consultar']);assert.equal(nodes['billing-result'].textContent,'Aprovado');assert.equal(nodes['billing-email'].textContent,'comprador@example.com');assert.equal(nodes['billing-person'].textContent,'admin@example.com');
