@@ -11,3 +11,8 @@ assert.equal(billingDiagnostic({...base,premium_activated:true,sandbox_enabled:t
 assert.equal(billingDiagnostic({...base,sandbox_enabled:true}).ready,true);
 assert.equal(billingDiagnostic(null).ready,false);
 console.log('Diagnóstico: credenciais, vendedor e bloqueio de ambiente validados.');
+
+import {orderErrorMessage} from './billing-sandbox.mjs';
+assert.match(orderErrorMessage(new Error('MP_APP_MISMATCH')),/N.º da aplicação/);
+assert.match(orderErrorMessage(new Error('MP_ORDER_HTTP_400')),/HTTP 400/);
+assert.doesNotMatch(orderErrorMessage(new Error('segredo-privado')),/segredo-privado/);

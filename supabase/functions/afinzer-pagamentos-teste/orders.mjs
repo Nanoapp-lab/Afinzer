@@ -15,21 +15,26 @@ export function orderBody(attempt){
     description:'Afinzer Premium — SIMULAÇÃO SEM VALOR REAL',
     items:[{title:'Afinzer Premium — TESTE',quantity:1,unit_price:AMOUNT}]};
 }
-export function validatedOrder(data, seller, attempt){
-  if(!data || !TEST_ORDER.test(data.id||'') || String(data.user_id)!==seller ||
-      String(data.integration_data?.application_id)!==APP_ID ||
-      data.currency!=='BRL' || data.country_code!=='BRA' && data.country_code!=='BR' && data.country_code!=='MLB' ||
-      data.type!=='online' || !UUID.test(attempt) ||
-      data.external_reference!=='afinzer-sandbox-'+attempt ||
-      Number(data.total_amount)!==Number(AMOUNT))throw Error('Pedido não corresponde ao sandbox esperado');
+export class OrderValidationError extends Error {
+  constructor(code){super(code);this.code=code;}
+}
+export function validatedOrder(data, seller, attempt, appId=APP_ID){
+  const check=(condition,code)=>{if(!condition)throw new OrderValidationError(code);};
+  check(data && TEST_ORDER.test(data.id||''),'MP_TEST_ORDER_ID');
+  check(String(data.user_id)===seller,'MP_SELLER_MISMATCH');
+  check(/^[0-9]+$/.test(appId) && String(data.integration_data?.application_id)===appId,'MP_APP_MISMATCH');
+  check(data.currency==='BRL' && ['BRA','BR','MLB'].includes(data.country_code),'MP_COUNTRY_MISMATCH');
+  check(data.type==='online','MP_TYPE_MISMATCH');
+  check(UUID.test(attempt) && data.external_reference==='afinzer-sandbox-'+attempt,'MP_REFERENCE_MISMATCH');
+  check(Number(data.total_amount)===Number(AMOUNT),'MP_AMOUNT_MISMATCH');
   const state=data.status==='processed' && data.status_detail==='accredited' &&
       Number(data.total_paid_amount)===Number(AMOUNT) ? 'aprovado' :
       data.status==='refunded'||data.status_detail==='partially_refunded'?'reembolsado':
       data.status==='canceled'?'cancelado':data.status==='failed'?'recusado':'pendente';
   let checkout=null;
   if(data.status==='created' && typeof data.checkout_url==='string'){
-    const url=new URL(data.checkout_url);
-    if(url.origin!=='https://www.mercadopago.com.br'||url.pathname!=='/checkout/v1/redirect'||url.searchParams.get('order_id')!==data.id||url.username||url.password)throw Error('Checkout inválido');
+    let url;try{url=new URL(data.checkout_url);}catch{throw new OrderValidationError('MP_CHECKOUT_INVALID');}
+    if(url.origin!=='https://www.mercadopago.com.br'||url.pathname!=='/checkout/v1/redirect'||url.searchParams.get('order_id')!==data.id||url.username||url.password)throw new OrderValidationError('MP_CHECKOUT_INVALID');
     checkout=url.href;
   }
   return {id:data.id,state,checkout,amount:AMOUNT,environment:'test',premium_activated:false};
