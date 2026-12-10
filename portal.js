@@ -87,6 +87,7 @@ async function isAdmin() {
 async function signOut() {
   const token = await getToken();
   if(token && sessionStorage.getItem('afinzer_spotify_session')){try{const {stopSpotifyBeforeLogout}=await import('./spotify-web.mjs');await stopSpotifyBeforeLogout({authenticated});}catch{/* expiração no servidor */}}
+  if(token){try{const {stopMusicBeforeLogout}=await import('./music-web.mjs');await stopMusicBeforeLogout({authenticated});}catch{}}
   if (token) {
     try { await http('/auth/v1/logout', { method: 'POST' }, token); }
     catch { /* The local session is cleared even if the network fails. */ }
