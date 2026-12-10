@@ -1,0 +1,39 @@
+﻿AFINZER — CONTRATO DE LICENÇA E CONDIÇÕES DE INSTALAÇÃO (BETA)
+Versão 1.0 — minuta para revisão jurídica — 10/12/2026
+Responsável indicado: Zetriv Technologies LTDA — https://afinzer.com.br
+Contato de suporte e privacidade: suporte@zetriv.com.br (funcionamento a validar).
+
+1. OBJETO E ACEITE
+O Afinzer é uma plataforma de interação social destinada exclusivamente a adultos. A licença de instalação é pessoal, não exclusiva e não transferível para utilização lícita do programa. A instalação não implica aquisição de plano pago. Leia este documento antes de continuar. Se não concordar, cancele a instalação. O uso do serviço também se sujeita aos termos da plataforma e às diretrizes de comunidade aplicáveis.
+
+2. REQUISITOS E SEGURANÇA
+Instale somente a partir do domínio oficial e em equipamento cujo uso e instalação estejam autorizados. Mantenha o sistema atualizado e as proteções ativas. Esta versão Beta não possui assinatura digital própria e pode depender do Microsoft Edge WebView2 Runtime. Não desative proteções do Windows para instalar. A empresa não recomenda versões modificadas ou distribuídas por terceiros. A instalação ocorre no perfil do usuário, sem exigir privilégios administrativos para o Afinzer.
+
+3. USO RESPONSÁVEL
+É proibido utilizar o programa para fraude, extorsão, ameaças, perseguição, discriminação, assédio, exploração sexual, aliciamento de menores, divulgação ilícita de dados ou imagens íntimas, falsidade de identidade, spam e outras atividades ilícitas. É proibido acessar contas alheias, explorar falhas para obter dados, burlar limites ou permissões, distribuir malware e interferir no serviço. A pesquisa de segurança autorizada e os direitos previstos em lei permanecem resguardados. O usuário deve proteger suas credenciais e comunicar incidentes de que tenha conhecimento.
+
+4. INTERAÇÕES ENTRE USUÁRIOS
+Cada participante responde por suas próprias condutas e conteúdos, nos termos da legislação. O Afinzer facilita contatos, mas não garante a identidade, as intenções ou a veracidade de todas as declarações de terceiros. Encontros presenciais e decisões financeiras devem ser avaliados com cautela: não envie dinheiro, senhas, códigos ou documentos a desconhecidos. A empresa não participa de acordos privados entre usuários. Isso não exclui seus deveres legais de prevenção, atendimento, moderação e reparação, quando cabíveis.
+
+5. VERSÃO BETA E DISPONIBILIDADE
+Podem ocorrer falhas, incompatibilidades e interrupções. Recursos experimentais podem ser alterados, com comunicação adequada quando necessário. Essas características não eliminam garantias legais nem a responsabilidade decorrente de defeitos, falhas de segurança ou descumprimento de deveres imputáveis à empresa.
+
+6. PRIVACIDADE E MÚSICA
+A instalação não autoriza a divulgação da música atual. O compartilhamento é opcional, desligado inicialmente e depende de autorização específica na conta. O leitor Windows consulta título e artista e informações mínimas de origem/tipo fornecidas por sessões compatíveis do sistema. Não controla o reprodutor, não grava áudio, não lê arquivos de mídia nem tem por finalidade manter histórico musical. A divulgação pode ocorrer no perfil, Deck e salas, enquanto a autorização estiver ativa. É possível desativar o recurso. O tratamento dos demais dados da conta deve ser descrito na política de privacidade do serviço. A aceitação deste contrato não substitui consentimentos específicos exigidos pela LGPD.
+
+7. MODERAÇÃO E RESPONSABILIDADES
+Condutas contrárias às regras podem levar à remoção de conteúdo, suspensão ou encerramento da conta, conforme gravidade, procedimento aplicável e legislação. O Afinzer deverá manter mecanismos de denúncia, bloqueio e contestação, e cooperar com autoridades nos limites legais. A responsabilidade de cada parte será determinada pelos fatos e pelas normas aplicáveis. Nenhuma disposição deste contrato exclui responsabilidade legal obrigatória, transfere indevidamente riscos ao consumidor ou implica renúncia a direitos indisponíveis.
+
+8. ENCERRAMENTO
+O usuário pode desinstalar o programa pelo Windows. Desinstalar não exclui a conta nem necessariamente apaga dados mantidos no servidor ou cache local. A exclusão de conta e o exercício de direitos sobre dados pessoais devem seguir os canais e procedimentos oficiais divulgados pelo serviço.
+
+9. LEGISLAÇÃO E DIREITOS
+Aplicam-se as normas brasileiras, inclusive o CDC, a LGPD, o Marco Civil da Internet e a legislação de proteção de crianças e adolescentes, quando incidentes. Preservam-se os direitos do consumidor, inclusive o acesso ao Judiciário e ao foro legalmente competente. A aceitação não impede reclamações perante órgãos competentes.
+
+10. INFORMAÇÕES COMPLEMENTARES
+Políticas em revisão: https://afinzer.com.br/privacidade.html
+Diretrizes: https://afinzer.com.br/diretrizes.html
+Exclusão de conta: https://afinzer.com.br/exclusao.html
+Antes da distribuição definitiva, devem ser validados identificação completa da empresa, canais efetivos de atendimento e privacidade, procedimentos de moderação e versão final dos documentos.
+
+FIM DO CONTRATO.
