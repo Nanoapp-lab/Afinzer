@@ -2,7 +2,7 @@ name: Afinzer Music Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-music-pilot, feature/afinzer-music-sharing]
+    branches: [feature/afinzer-music-pilot, feature/afinzer-music-sharing, fix/music-experiencia-simples]
     paths: ['connectors/windows/**', '.github/workflows/afinzer-music-windows.yml']
 permissions:
   contents: read
