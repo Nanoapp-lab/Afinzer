@@ -446,3 +446,32 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 /* O logo não volta ao tamanho antigo no cabeçalho mobile. */
 @media(max-width:700px){.app-header{height:91px}.app-brand img{width:184px}}
 @media(max-width:380px){.app-brand img{width:157px}}
+
+/* Salas Vivas: organização clássica, sem perder o tema Afinzer. */
+.retro-chat-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,225px);gap:8px;align-items:stretch}
+.retro-chat-layout #chat-messages{min-width:0;border-radius:5px;max-width:100%}
+.retro-chat-roster{min-width:0;display:flex;flex-direction:column;overflow:hidden;max-height:max(330px,min(60vh,535px));border:1px solid #78518d;border-radius:5px;background:#21152b}
+.retro-chat-roster summary{display:flex;justify-content:space-between;align-items:center;gap:7px;cursor:pointer;list-style:none;padding:11px 12px;background:#3b264c;border-bottom:1px solid #78518d;color:#f3e7ff;font-size:.88rem}
+.retro-chat-roster summary::-webkit-details-marker{display:none}
+.retro-chat-roster summary::after{content:'▾';font-size:.8rem;color:#d7b9e9}
+.retro-chat-roster:not([open]) summary::after{content:'▸'}
+#chat-roster-count{margin-left:auto;color:#d8b4fe;font-variant-numeric:tabular-nums}
+#chat-roster-list{overflow:auto;min-height:0;max-height:calc(min(60vh,535px) - 100px);padding:4px 6px;scrollbar-color:#9253ac #23162c}
+.roster-person{display:flex;align-items:center;gap:9px;padding:8px 5px;border-bottom:1px solid #ffffff12}
+.roster-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#4de0a0}
+.roster-dot[data-state="Ocupado"]{background:#ff927b}
+.roster-dot[data-state="Ausente"]{background:#ffdc66}
+.roster-dot[data-state="Não perturbe"]{background:#ff5277}
+.roster-person-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.roster-name{font-size:.84rem;overflow-wrap:anywhere;color:#e7c7f4}
+.roster-person-status,.roster-status{font-size:.71rem;color:#c5b5cf}
+.roster-status{padding:8px 12px;margin:0;border-top:1px solid #ffffff12}
+.chat-format-toolbar{border-radius:5px;gap:8px 10px;padding:9px 12px;align-items:end}
+.chat-format-toolbar .chat-format-title{flex:1 1 100%;display:flex;gap:8px;align-items:center}
+.retro-appearance-group{display:flex;flex-direction:column;gap:5px}
+.retro-appearance-group>span{font-size:.76rem;font-weight:750;color:#e7cce9}
+.retro-appearance-group .chat-appearance-actions{justify-content:flex-start;max-width:none;gap:5px}
+.retro-appearance-group .chat-color-button{border-radius:5px;padding:8px 9px;min-height:38px;font-size:.78rem}
+.chat-format-toolbar select,.chat-format-toggle,.chat-format-reset{border-radius:5px}
+.chat-format-toolbar .chat-style-preview{flex:1 1 150px}
+@media(max-width:800px){.retro-chat-layout{grid-template-columns:minmax(0,1fr)}.retro-chat-roster{max-height:180px}.retro-chat-roster summary{padding:8px 10px}#chat-roster-list{max-height:110px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.retro-appearance-group{flex:1 1 100%}}

@@ -155,6 +155,12 @@ const api = {
       deletedMessages.push(['blind', id]); return true;
     }
     if (path.includes('/rpc/cegas_enviar')) { blindChatSent = JSON.parse(opts.body).p_conteudo; return true; }
+    if (path.includes('/rpc/afinzer_presenca_sala')) {
+      const args = JSON.parse(opts.body);
+      assert.equal(typeof args.p_visita, 'string');
+      assert.ok(['ping','sair'].includes(args.p_acao));
+      return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }];
+    }
     if (path.includes('/rpc/tempo_assunto_compartilhado')) {
       timeActions.push(JSON.parse(opts.body));
       return { permitido: true, premium: false, segundos_restantes: 1800 };
@@ -493,6 +499,10 @@ $('chat-input').value = '';
 assert.equal(timeActions[0]?.p_acao, 'entrar', 'A entrada Free chama RPC de tempo compartilhado');
 assert.equal(timeActions[0]?.p_sala_id, 'public:assunto_1');
 assert.match($('chat-time').textContent, /Free TESTE/, 'Chat usa permissão Free efetiva do teste');
+assert.equal($('chat-roster-count').textContent, '1');
+const rosterName = find($('chat-roster-list'), node => node.className === 'roster-name');
+assert.equal(rosterName.textContent, 'Pessoa Teste (você)');
+assert.equal(rosterName.style.color, '#FF80AB');
 const realNow = Date.now;
 Date.now = () => new Date(inFourteenMinutes).getTime() + 1000;
 const messagesBeforeExpiry = sentMessages.length;

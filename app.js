@@ -130,6 +130,9 @@ const NAME_COLORS = [
 ];
 const WALLPAPER_PRESETS = [
   { id: 'default', name: 'Padrão', css: '' },
+  { id: 'retro-grafite', name: 'Grafite clássico', css: 'linear-gradient(#24242d,#24242d)' },
+  { id: 'retro-azul', name: 'Azul noturno', css: 'linear-gradient(#14263b,#14263b)' },
+  { id: 'retro-verde', name: 'Verde clássico', css: 'linear-gradient(#142d28,#142d28)' },
   { id: 'aurora', name: 'Aurora', css: 'radial-gradient(circle at 12% 22%,#24534f 0%,transparent 50%),linear-gradient(125deg,#071723,#453060)' },
   { id: 'cosmos', name: 'Cosmos', css: 'radial-gradient(circle at 80% 10%,#70409b 0%,transparent 40%),linear-gradient(145deg,#110b29,#2f184f,#081928)' },
   { id: 'oceano', name: 'Oceano', css: 'radial-gradient(circle at 85% 18%,#1c6683 0%,transparent 45%),linear-gradient(145deg,#071a34,#0f3e54,#12132e)' },
@@ -814,6 +817,53 @@ async function saveNameColor(hex) {
     renderNameColorOptions();
   }
 }
+function resetRoomRoster(message = 'Conferindo presença…') {
+  $('chat-roster-list').replaceChildren();
+  $('chat-roster-count').textContent = '—';
+  $('chat-roster-status').textContent = message;
+}
+function renderRoomRoster(rows) {
+  const nodes = [];
+  for (const person of rows) {
+    if (!person || typeof person.id !== 'string' || typeof person.nome !== 'string') continue;
+    const status = ['Online', 'Ocupado', 'Ausente', 'Não perturbe'].includes(person.estado) ? person.estado : 'Online';
+    const row = make('div', 'roster-person');
+    row.setAttribute('role', 'listitem');
+    const dot = make('span', 'roster-dot');
+    dot.dataset.state = status;
+    dot.setAttribute('aria-hidden', 'true');
+    const info = make('div', 'roster-person-info');
+    const name = make('strong', 'roster-name', person.nome + (person.id === api.user.id ? ' (você)' : ''));
+    const color = validColor(person.cor_nome);
+    if (color) name.style.color = color;
+    info.append(name, make('small', 'roster-person-status', status));
+    row.append(dot, info);
+    nodes.push(row);
+  }
+  $('chat-roster-list').replaceChildren(...nodes);
+  $('chat-roster-count').textContent = String(nodes.length);
+  $('chat-roster-status').textContent = nodes.length ? 'Participantes visíveis · atualização a cada 15s' : 'Nenhum participante visível nesta sala.';
+}
+async function updateRoomRoster(chat) {
+  if (!chat?.ready || activeChat !== chat || chat.presencePending || document.hidden) return;
+  const request = rpc('afinzer_presenca_sala', { p_sala_id: chat.id, p_visita: chat.presenceVisit, p_acao: 'ping' });
+  chat.presencePending = request;
+  try {
+    const rows = await request;
+    if (activeChat !== chat || !chat.ready) return;
+    if (!Array.isArray(rows)) throw new Error('Presença indisponível');
+    renderRoomRoster(rows);
+  } catch {
+    if (activeChat === chat) resetRoomRoster('Não foi possível atualizar a presença. Tentaremos novamente.');
+  } finally {
+    if (chat.presencePending === request) chat.presencePending = null;
+  }
+}
+async function leaveRoomRoster(chat) {
+  if (!chat?.presenceVisit) return;
+  if (chat.presencePending) await chat.presencePending.catch(() => {});
+  await rpc('afinzer_presenca_sala', { p_sala_id: chat.id, p_visita: chat.presenceVisit, p_acao: 'sair' }).catch(() => {});
+}
 async function openChat(room) {
   await leavingChat;
   if (activeChat) await leaveChat();
@@ -838,7 +888,8 @@ async function openChat(room) {
   $('chat-input').value = '';
   setChatEnabled(false);
   friendly('Verificando seu acesso à conversa…', false, 'chat-feedback');
-  activeChat = { ...room, ready: false };
+  resetRoomRoster();
+  activeChat = { ...room, ready: false, presenceVisit: crypto.randomUUID(), presencePending: null };
   const chat = activeChat;
   showView('chat');
   try {
@@ -855,6 +906,7 @@ async function openChat(room) {
       return;
     }
     chat.ready = true;
+    void updateRoomRoster(chat);
     $('chat-time').textContent = chatAccessText(allowed);
     friendly('', false, 'chat-feedback');
     setChatEnabled(true);
@@ -937,6 +989,7 @@ async function heartbeat() {
       return;
     }
     $('chat-time').textContent = chatAccessText(state);
+    void updateRoomRoster(chat);
   } catch (err) {
     if (activeChat !== chat) return;
     friendly(err.message === 'Sua conta está bloqueada.' || err.message === 'Sua conta está temporariamente suspensa.'
@@ -950,6 +1003,7 @@ async function leaveChat() {
   const chat = activeChat;
   if (!chat) return leavingChat;
   activeChat = null;
+  resetRoomRoster('Conversa encerrada.');
   clearInterval(chatPoll);
   clearInterval(chatHeartbeat);
   clearInterval(chatCountdownTicker);
@@ -958,7 +1012,7 @@ async function leaveChat() {
   chatCountdownTicker = null;
   setChatEnabled(false);
   if (chat.ready) {
-    leavingChat = rpc(roomTimeRpc(chat), roomTimePayload(chat, 'sair')).catch(() => {});
+    leavingChat = Promise.all([rpc(roomTimeRpc(chat), roomTimePayload(chat, 'sair')).catch(() => {}), leaveRoomRoster(chat)]);
     await leavingChat;
   }
 }
