@@ -28,19 +28,58 @@ export function orderErrorMessage(error){
  if(/^MP_(ORDER|SEARCH)_HTTP_[1-5][0-9]{2}$/.test(code))return 'Mercado Pago retornou HTTP '+code.slice(-3)+'. Consulte a tentativa original; nenhum plano foi alterado.';
  return 'Operação não confirmada. Nenhum plano foi alterado. Consulte a tentativa original.';
 }
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const TEST_ORDER=/^ORDTST[A-Z0-9]{10,80}$/;
+export function recoveryRecord(reference,id=''){
+ const attempt=String(reference||'').trim().replace(/^afinzer-sandbox-/,'');
+ const order=String(id||'').trim();
+ if(!UUID.test(attempt)||order&&!TEST_ORDER.test(order))return null;
+ return {attempt,id:order||null};
+}
+export function storedBillingRecord(persistent,session){
+ for(const raw of [persistent,session]){
+  try{const v=JSON.parse(raw||'null');if(v){const record=recoveryRecord(v.attempt,v.id);if(record)return record;}}catch{}
+ }
+ return null;
+}
+export function safeTestCheckout(r){
+ if(r?.environment!=='test'||r?.premium_activated!==false||r.state!=='pendente'||!TEST_ORDER.test(r.id||'')||!r.checkout)return null;
+ const u=new URL(r.checkout);
+ if(u.origin!=='https://www.mercadopago.com.br'||u.pathname!=='/checkout/v1/redirect'||u.searchParams.get('order_id')!==r.id||u.username||u.password)throw Error('MP_CHECKOUT_INVALID');
+ return u.href;
+}
 export function initBillingSandbox({authenticated,user}){
  const $=id=>document.getElementById(id);
  const key='afinzer_billing_test_'+user.id;
- let record={attempt:crypto.randomUUID(),id:null},ready=false,busy=false;
- try{const prior=JSON.parse(sessionStorage.getItem(key)||'null');if(prior?.attempt)record=prior;}catch{}
- const save=()=>sessionStorage.setItem(key,JSON.stringify(record));
+ const read=(store)=>{try{return store.getItem(key);}catch{return null;}};
+ const stored=()=>storedBillingRecord(read(localStorage),read(sessionStorage));
+ let record=stored()||{attempt:crypto.randomUUID(),id:null},ready=false,busy=false;
+ const save=()=>{const v=JSON.stringify(record);try{localStorage.setItem(key,v);}catch{}try{sessionStorage.setItem(key,v);}catch{}};
  const call=(action,extra={})=>authenticated('/functions/v1/afinzer-pagamentos-teste',{method:'POST',body:JSON.stringify({action,...extra})});
- const sync=()=>{$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
- const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
- $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;}));
- function display(r){if(r?.environment!=='test'||r?.premium_activated!==false||!/^ORDTST[A-Z0-9]{10,80}$/.test(r.id||''))throw Error('Ambiente divergente');record.id=r.id;save();$('billing-status').textContent='Resultado simulado: '+r.state+'. Nenhum plano alterado.';const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');if(r.checkout){const u=new URL(r.checkout);if(u.origin!=='https://www.mercadopago.com.br'||u.pathname!=='/checkout/v1/redirect'||u.searchParams.get('order_id')!==r.id)throw Error('URL inválida');a.href=u.href;a.hidden=false;}}
- $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready||record.id)return;save();display(await call('criar',{attempt:record.attempt}));}));
- $('billing-check').addEventListener('click',()=>void run(async()=>{if(!ready)return;const r=await call(record.id?'consultar':'recuperar',record);if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Nenhum pedido localizado nesta tentativa nos últimos sete dias. Se necessário, use Criar pedido simulado na mesma aba para repetir a mesma chave de tentativa.';return;}display(r);}));
- $('billing-reset').addEventListener('click',()=>{if(busy)return;record={attempt:crypto.randomUUID(),id:null};save();$('billing-checkout').hidden=true;$('billing-checkout').removeAttribute('href');$('billing-status').textContent='Nova tentativa preparada.';sync();});
+ const sync=()=>{$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
+ const clearCheckout=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
+ const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clearCheckout();$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
+ function display(r,attempt=record.attempt){
+   clearCheckout();
+   if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
+   const url=safeTestCheckout(r);
+   record={attempt,id:r.id};save();
+   $('billing-reference').value='afinzer-sandbox-'+attempt;$('billing-order-id').value=r.id;
+   $('billing-status').textContent='Resultado simulado: '+r.state+'. Nenhum plano alterado.'+(r.state==='pendente'&&!url?' O Mercado Pago não retornou link de pagamento nesta consulta.':'');
+   if(url){const a=$('billing-checkout');a.href=url;a.hidden=false;$('billing-checkout-area').hidden=false;}
+ }
+ async function consult(candidate){
+   clearCheckout();
+   const r=await call(candidate.id?'consultar':'recuperar',candidate);
+   if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Pedido não localizado para esta referência. Confira o ID ou a referência original; nenhum pedido foi criado.';return;}
+   display(r,candidate.attempt);
+ }
+ $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id)await consult(record);}}));
+ $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;if(record.id){await consult(record);return;}save();display(await call('criar',{attempt:record.attempt}));}));
+ $('billing-check').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;await consult(record);}));
+ $('billing-recover').addEventListener('click',()=>void run(async()=>{if(!ready)return;const candidate=recoveryRecord($('billing-reference').value,$('billing-order-id').value);if(!candidate){$('billing-status').textContent='Informe a referência de tentativa válida e, opcionalmente, o ID ORDTST.';return;}await consult(candidate);}));
+ $('billing-reset').addEventListener('click',()=>{if(busy||!window.confirm('Iniciar outra tentativa fictícia? O pedido anterior continuará existindo.'))return;record={attempt:crypto.randomUUID(),id:null};save();clearCheckout();$('billing-reference').value='';$('billing-order-id').value='';$('billing-status').textContent='Nova tentativa preparada.';sync();});
+ if(record.id){$('billing-reference').value='afinzer-sandbox-'+record.attempt;$('billing-order-id').value=record.id;}
+ if(stored())save();
  sync();
 }
