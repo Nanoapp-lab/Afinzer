@@ -1,0 +1,42 @@
+name: Afinzer Desktop Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/afinzer-desktop-windows]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile desktop
+        run: dotnet publish desktop/windows/Afinzer.csproj -c Release -r win-x64 --self-contained true -o desktop-build
+      - name: Verify native safety rules
+        shell: pwsh
+        run: |
+          $p = Start-Process ./desktop-build/Afinzer.exe -ArgumentList '--self-test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Desktop self-test failed" }
+      - name: Prepare Microsoft runtime installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop-prereq | Out-Null
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile desktop-prereq/MicrosoftEdgeWebview2Setup.exe
+          $sig=Get-AuthenticodeSignature desktop-prereq/MicrosoftEdgeWebview2Setup.exe
+          if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft Corporation'){throw "Invalid Microsoft runtime signature"}
+      - name: Create single installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { throw "Inno Setup unavailable" }
+          & $iscc desktop/windows/AfinzerSetup.iss
+          if($LASTEXITCODE -ne 0 -or !(Test-Path desktop-installer/AfinzerSetup.exe)){throw "Installer build failed"}
+          (Get-FileHash desktop-installer/AfinzerSetup.exe -Algorithm SHA256).Hash | Set-Content desktop-installer/SHA256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Afinzer-Desktop-Beta-Windows-x64
+          path: desktop-installer/
+          if-no-files-found: error
+          retention-days: 14
