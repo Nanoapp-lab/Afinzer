@@ -45,7 +45,7 @@ export function initLocalMusic(api){
    p={uid:api.user.id,hash,source:source.value};save(p);lastRenew=Date.now();status.textContent='Código gerado. Abra o conector e cole o código. Não compartilhe com terceiros.';renderOwn(null);
    }catch{code='';status.textContent='Não foi possível autorizar o conector.';}finally{busy=false;sync();}
  });
- if(p){source.value=p.source;consent.checked=true;}sync();if(p)void tick();
+ if(p){source.value=p.source;consent.checked=true;const settings=$('local-music-settings');if(settings)settings.open=true;}sync();if(p)void tick();
  // Lease requires the authenticated page to keep renewing; no account access token leaves it.
  window.addEventListener('pagehide',()=>{closed=true;if(timer){clearInterval(timer);timer=null;}});window.addEventListener('pageshow',()=>{closed=false;sync();if(p)void tick();});
 }
