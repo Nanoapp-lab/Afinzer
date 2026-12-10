@@ -8,6 +8,7 @@ import { formatChatDateTime } from './chat-message-utils.mjs';
 import { initCommunity } from './comunidade.mjs';
 import { formatHeightCm, profilePhotos, todayInSaoPaulo } from './perfil-utils.mjs';
 import { configureCitySelectors } from './perfil-cidades.mjs';
+import { COUNTRIES, ROOM_LANGUAGES, internationalLocation, internationalRoom, countryRoomFilter } from './salas-internacionais.mjs';
 import { roomCountdown } from './room-countdown.mjs';
 import { initSpotify, getSpotifyTracks, renderSpotifyTrack } from './spotify-web.mjs';
 const $ = id => document.getElementById(id);
@@ -435,8 +436,8 @@ function updatePlanPresentation() {
     ? `Premium: Chat Global e salas ilimitados, salas por cidade e Conversa às Cegas liberadas.${testing ? ' TESTE ativo.' : ''}`
     : `Free: 30 minutos grátis diários compartilhados entre o Chat Global e as salas por assunto. Salas por cidade e Conversa às Cegas bloqueadas.${testing ? ' TESTE ativo.' : ''}`;
   $('rooms-plan-note').textContent = isPremium
-    ? `👑 Premium: Chat Global e salas ilimitados, incluindo salas por cidade.${testing ? ' Modo de teste.' : ''}`
-    : `♡ Free: 30 min/dia compartilhados entre Global e salas por assunto. Salas por cidade são Premium.${testing ? ' Modo de teste.' : ''}`;
+    ? `👑 Premium: Chat Global e salas ilimitados, incluindo salas por cidade e internacionais.${testing ? ' Modo de teste.' : ''}`
+    : `♡ Free: 30 min/dia compartilhados entre Global e salas por assunto. Salas por cidade e internacionais são Premium.${testing ? ' Modo de teste.' : ''}`;
   $('rooms-create-note').textContent = !planVerified
     ? 'Não foi possível conferir sua assinatura. Recarregue para tentar criar uma sala.'
     : isPremium ? 'Seu plano Premium permite criar salas. As novas salas aparecem também no Android.'
@@ -454,12 +455,14 @@ function updatePlanPresentation() {
 function appendRoom(room) {
   const card = make('article', 'room-card');
   const byCity = Boolean(room.cidade?.trim());
+  const international = internationalRoom(room);
   const info = make('div', 'room-main');
   const topic = normalizeSearch(room.assunto);
   const symbol = /musica/.test(topic) ? '🎵' : /amizade/.test(topic) ? '🤝' : /namoro|relacionamento/.test(topic) ? '💜' : /game|jogo/.test(topic) ? '🎮' : /esporte|futebol/.test(topic) ? '⚽' : '💬';
-  info.append(make('span', 'room-kind', byCity ? '📍 CIDADE' : `${symbol} ASSUNTO`));
+  info.append(make('span', 'room-kind', international ? `${international.flag} ${international.name.toLocaleUpperCase('pt-BR')}` : byCity ? '📍 CIDADE' : `${symbol} ASSUNTO`));
   info.append(make('h2', null, room.nome || 'Sala sem nome'));
-  if (byCity) info.append(make('p', 'room-subject', room.cidade.trim()));
+  if (international) info.append(make('p', 'room-subject', `${international.city} · ${international.language}`));
+  else if (byCity) info.append(make('p', 'room-subject', room.cidade.trim()));
   else if (room.assunto && room.assunto !== room.nome) info.append(make('p', 'room-subject', room.assunto));
   if (room.expira_em) {
     const expires = new Date(room.expira_em);
@@ -541,8 +544,11 @@ function renderRooms() {
   const query = normalizeSearch(roomSearch);
   const rows = allRooms.filter(room => {
     const city = Boolean(room.cidade?.trim());
+    const intl = internationalRoom(room);
+    const country = $('rooms-country-filter').value;
     const matchesCategory = roomFilter === 'todas'
-      || (roomFilter === 'cidade' && city)
+      || (roomFilter === 'cidade' && city && !intl)
+      || (roomFilter === 'internacional' && intl && (!country || intl.code === country))
       || (roomFilter === 'assunto' && !city)
       || (roomFilter === 'minhas' && room.criador_id === api.user.id);
     const matchesText = !query || [room.nome, room.assunto, room.cidade]
@@ -550,6 +556,7 @@ function renderRooms() {
     const active = !room.expira_em || new Date(room.expira_em).getTime() > Date.now();
     return active && matchesCategory && matchesText;
   });
+  $('rooms-country-fields').hidden = roomFilter !== 'internacional';
   $('rooms-list').replaceChildren();
   roomCountdownElements = [];
   $('rooms-count').textContent = `${rows.length} sala(s) nesta página${roomsHasNext ? ' · há mais salas' : ''}`;
@@ -575,7 +582,8 @@ async function loadRooms(successMessage = '') {
   friendly('Carregando salas…', false, 'rooms-feedback');
   try {
     const params = new URLSearchParams({ select: 'id,nome,assunto,cidade,criador_id,duracao_horas,expira_em', order: 'created_at.desc', limit: String(ROOMS_PAGE_SIZE + 1), offset: String((roomsPage - 1) * ROOMS_PAGE_SIZE) });
-    if (roomFilter === 'cidade') params.set('id', 'like.public:cidade_*');
+    if (roomFilter === 'cidade') { params.set('id', 'like.public:cidade_*'); params.set('cidade','not.like.INT:*'); }
+    if (roomFilter === 'internacional') { params.set('id', 'like.public:cidade_*'); params.set('cidade',countryRoomFilter($('rooms-country-filter').value)); }
     if (roomFilter === 'assunto') params.set('id', 'like.public:assunto_*');
     if (roomFilter === 'minhas') params.set('criador_id', `eq.${api.user.id}`);
     const search = roomSearch.trim().replace(/[(),.%*]/g, ' ').trim().slice(0, 70);
@@ -601,13 +609,18 @@ async function createRoom(event) {
   }
   const type = $('create-room-type').value;
   const name = $('create-room-name').value.trim();
-  const detail = $('create-room-detail').value.trim();
+  let detail = $('create-room-detail').value.trim();
+  const serverType = type === 'internacional' ? 'cidade' : type;
+  if (type === 'internacional') {
+    try { detail = internationalLocation($('create-room-country').value, $('create-room-foreign-city').value, $('create-room-language').value); }
+    catch (error) { feedback.textContent=error.message; return; }
+  }
   const duration = Number($('create-room-duration').value);
   if (type === 'cidade' && !detail) {
     feedback.textContent = 'Escolha um estado (UF) e depois selecione a cidade na lista.';
     return;
   }
-  if (!['assunto', 'cidade'].includes(type) || name.length < 3 || detail.length < 2 || ![2, 3, 6, 12, 24].includes(duration)) {
+  if (!['assunto', 'cidade', 'internacional'].includes(type) || name.length < 3 || detail.length < 2 || ![2, 3, 6, 12, 24].includes(duration)) {
     feedback.textContent = 'Informe nome, assunto ou cidade e uma duração válida para a sala.';
     return;
   }
@@ -620,12 +633,12 @@ async function createRoom(event) {
     // O servidor valida a duração escolhida e define criador, identificador e expiração.
     const result = await rpc('criar_sala_premium_com_duracao', {
       p_nome: name,
-      p_tipo: type,
-      p_cidade: type === 'cidade' ? detail : '',
+      p_tipo: serverType,
+      p_cidade: serverType === 'cidade' ? detail : '',
       p_assunto: type === 'assunto' ? detail : '',
       p_duracao_horas: duration
     });
-    if (!result || typeof result.id !== 'string' || !result.id.startsWith(`public:${type}_`)) {
+    if (!result || typeof result.id !== 'string' || !result.id.startsWith(`public:${serverType}_`)) {
       throw new Error('Gravação não confirmada');
     }
     $('create-room-dialog').close();
@@ -638,7 +651,7 @@ async function createRoom(event) {
     roomsPage = 1;
     allRooms = [result, ...allRooms.filter(room => room.id !== result.id)];
     renderRooms();
-    await loadRooms(`Sala ${type === 'cidade' ? 'por cidade' : 'por assunto'} criada com sucesso: ${name} · ${duration}h. Ela também aparecerá no aplicativo.`);
+    await loadRooms(`Sala ${type === 'internacional' ? 'internacional' : type === 'cidade' ? 'por cidade' : 'por assunto'} criada com sucesso: ${name} · ${duration}h. Ela também aparecerá no aplicativo.`);
   } catch (error) {
     console.error('Falha ao criar sala:', error);
     feedback.textContent = /duplicate|unique/i.test(error?.message || '')
@@ -1213,6 +1226,13 @@ async function changeTestPlan(mode) {
 export async function initWebApp(context) {
   api = context;
   initSpotify(api);
+  for (const country of COUNTRIES) {
+    const label = `${country.flag} ${country.name}`;
+    for (const id of ['rooms-country-filter','create-room-country']) { const option=make('option',null,label); option.value=country.code; $(id).append(option); }
+  }
+  for (const language of ROOM_LANGUAGES) { const option=make('option',null,language); option.value=language; $('create-room-language').append(option); }
+  $('create-room-language').value='Qualquer idioma';
+  $('rooms-country-filter').addEventListener('change',()=>{roomsPage=1; void loadRooms();});
   let roomCityPickerPromise;
   function ensureRoomCityPicker() {
     if (!roomCityPickerPromise) {
@@ -1227,6 +1247,12 @@ export async function initWebApp(context) {
   }
   function configureRoomType() {
     const byCity = $('create-room-type').value === 'cidade';
+    const intl = $('create-room-type').value === 'internacional';
+    $('create-room-international-fields').hidden = !intl;
+    $('create-room-country').required = intl;
+    $('create-room-detail').required = !intl;
+    $('create-room-detail').hidden = intl;
+    $('create-room-detail-label').hidden = intl;
     const detail = $('create-room-detail');
     $('create-room-city-state').value = '';
     $('create-room-city-search').value = '';
@@ -1234,7 +1260,7 @@ export async function initWebApp(context) {
     $('create-room-city-results').replaceChildren();
     $('create-room-city-results').hidden = true;
     $('create-room-city-hint').textContent = 'Escolha primeiro o estado.';
-    $('create-room-title').textContent = byCity ? '＋ Criar sala por cidade' : '＋ Criar sala por assunto';
+    $('create-room-title').textContent = intl ? '＋ Criar sala internacional' : byCity ? '＋ Criar sala por cidade' : '＋ Criar sala por assunto';
     $('create-room-detail-label').textContent = byCity ? 'Cidade escolhida' : 'Assunto da sala';
     $('create-room-city-fields').hidden = !byCity;
     detail.value = '';
@@ -1244,7 +1270,9 @@ export async function initWebApp(context) {
   }
   function resetRoomDialog() {
     $('create-room-form').reset();
-    $('create-room-type').value = roomFilter === 'cidade' ? 'cidade' : 'assunto';
+    $('create-room-type').value = roomFilter === 'internacional' ? 'internacional' : roomFilter === 'cidade' ? 'cidade' : 'assunto';
+    $('create-room-country').value=roomFilter==='internacional'?$('rooms-country-filter').value:'';
+    $('create-room-language').value='Qualquer idioma';
     configureRoomType();
   }
   $('app-home').addEventListener('click', () => showView('inicio'));

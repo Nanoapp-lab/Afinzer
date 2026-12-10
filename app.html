@@ -197,7 +197,7 @@
 
         <section class="view" data-panel="salas" aria-labelledby="rooms-title" hidden>
           <p class="overline">ENCONTRE SUA TURMA</p><h1 id="rooms-title">Salas Vivas</h1>
-          <p class="lead">Encontre pessoas por assunto ou cidade. As salas e as conversas são compartilhadas com o aplicativo Android.</p>
+          <p class="lead">Encontre pessoas por assunto, cidade ou país. As salas e as conversas são compartilhadas com o aplicativo Android.</p>
           <p id="rooms-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
           <div class="rooms-feature-actions">
             <button type="button" id="rooms-global" class="rooms-global-button"><span aria-hidden="true">💬</span><span><strong>Chat Global</strong><small>Converse com toda a comunidade</small></span></button>
@@ -205,14 +205,16 @@
           </div>
           <div class="rooms-toolbar">
             <label for="rooms-search" class="sr-only">Buscar salas por nome, assunto ou cidade</label>
-            <input id="rooms-search" type="search" autocomplete="off" placeholder="Buscar salas, assuntos ou cidades…">
+            <input id="rooms-search" type="search" autocomplete="off" placeholder="Buscar salas, assuntos, cidades ou países…">
             <div class="rooms-tabs" role="group" aria-label="Filtrar salas">
               <button type="button" class="rooms-tab active" data-room-filter="todas" aria-pressed="true">✨ Todas</button>
               <button type="button" class="rooms-tab" data-room-filter="cidade" aria-pressed="false">📍 Cidade</button>
+              <button type="button" class="rooms-tab" data-room-filter="internacional" aria-pressed="false">🌎 Internacional</button>
               <button type="button" class="rooms-tab" data-room-filter="assunto" aria-pressed="false">💬 Assunto</button>
               <button type="button" class="rooms-tab" data-room-filter="minhas" aria-pressed="false">★ Minhas</button>
             </div>
           </div>
+          <div id="rooms-country-fields" class="rooms-country-fields" hidden><label for="rooms-country-filter">País ou território</label><select id="rooms-country-filter"><option value="">Todos os países</option></select><p class="muted-note">Salas internacionais são Premium e aparecem conforme são criadas pela comunidade.</p></div>
           <div class="rooms-action-row">
             <button type="button" id="rooms-create" class="primary-action">＋ Criar sala</button>
             <button type="button" id="rooms-rules" class="outline-action">ⓘ Regras</button>
@@ -368,7 +370,7 @@
           <div class="picker-heading"><h2 id="create-room-title">＋ Criar sala</h2><button type="button" id="create-room-close" class="quiet-button">Fechar</button></div>
           <form id="create-room-form">
             <label for="create-room-type">Tipo de sala</label>
-            <select id="create-room-type" required><option value="assunto">Sala por assunto</option><option value="cidade">Sala por cidade</option></select>
+            <select id="create-room-type" required><option value="assunto">Sala por assunto</option><option value="cidade">Sala por cidade (Brasil)</option><option value="internacional">Sala internacional</option></select>
             <label for="create-room-name">Nome da sala</label>
             <input id="create-room-name" maxlength="80" minlength="3" required placeholder="Ex.: Amizades e boas conversas">
             <label for="create-room-detail" id="create-room-detail-label">Assunto da sala</label>
@@ -386,6 +388,7 @@
                 <button id="create-room-city-clear" type="button" class="quiet-button">Limpar cidade</button>
               </div>
             </div>
+            <div id="create-room-international-fields" class="room-international-fields" hidden><label for="create-room-country">País ou território</label><select id="create-room-country"><option value="">Selecione o país</option></select><label for="create-room-foreign-city">Cidade ou região (opcional)</label><input id="create-room-foreign-city" maxlength="40" placeholder="Ex.: Lisboa"><label for="create-room-language">Idioma da conversa</label><select id="create-room-language"></select></div>
             <label for="create-room-duration">Por quanto tempo a sala ficará aberta?</label>
             <select id="create-room-duration" required>
               <option value="2">2 horas</option>

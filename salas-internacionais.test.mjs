@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import {COUNTRIES,internationalLocation,parseInternationalLocation,countryRoomFilter} from './salas-internacionais.mjs';
+assert.equal(COUNTRIES.length,249);
+assert.equal(new Set(COUNTRIES.map(c=>c.code)).size,249);
+const loc=internationalLocation('PT','Lisboa','Português');
+assert.equal(parseInternationalLocation(loc).code,'PT');
+assert.equal(parseInternationalLocation(loc).city,'Lisboa');
+assert.equal(parseInternationalLocation('Campinas - SP'),null);
+assert.equal(parseInternationalLocation('INT:ZZ | Teste | Teste | Português'),null);
+assert.equal(countryRoomFilter('PT'),'like.INT:PT |*');
+assert.throws(()=>internationalLocation('ZZ'));
+assert.throws(()=>internationalLocation('US','x'.repeat(41)));
+assert.throws(()=>internationalLocation('BR','','invalido'));
+assert.equal(parseInternationalLocation(internationalLocation('JP')).language,'Qualquer idioma');
