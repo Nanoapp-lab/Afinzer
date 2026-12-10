@@ -1,0 +1,24 @@
+﻿AFINZER — AVISO DE PRIVACIDADE E SEGURANÇA
+
+Responsável e escopo
+O Afinzer (marca utilizada pelo projeto Zetriv Technologies LTDA) oferece cadastro, perfis, salas e conversas pela web e aplicativos. Identificação completa do controlador, endereço e contato oficial de privacidade ainda precisam ser confirmados. Este aviso provisório descreve as funcionalidades atuais; não constitui certificação de conformidade.
+
+Dados e finalidades
+O serviço utiliza e-mail, credenciais de autenticação, nome, data de nascimento, dados de perfil, fotos, curtidas, conexões, mensagens, publicações, presença e registros de segurança e moderação, conforme as funções utilizadas. Esses dados permitem autenticar a conta, verificar elegibilidade, apresentar perfis, entregar mensagens, prevenir abuso e operar o Beta. Campos opcionais podem incluir informações sensíveis, como religião; a base legal específica, consentimento destacado quando aplicável e controles de visibilidade exigem revisão antes da abertura pública.
+
+Compartilhamento e infraestrutura
+Informações de perfil e conteúdo são exibidas conforme as funções, permissões e configurações disponíveis. A infraestrutura utiliza serviços de hospedagem Vercel e de autenticação e banco de dados Supabase. Podem existir processamento e armazenamento fora do Brasil; locais, subprocessadores, mecanismos legais de transferência e bases legais precisam ser confirmados. Dados podem ser fornecidos às autoridades quando exigido pela legislação.
+
+Afinzer Music e Desktop
+A leitura de título e artista de sessões de mídia compatíveis depende de ativação voluntária. Não há captura de áudio nem de microfone por esse recurso. A publicação atual é temporária e pode expirar ou ser interrompida; os registros técnicos e prazos de limpeza ainda precisam de auditoria. O aplicativo Desktop utiliza armazenamento local da sessão e WebView2; desinstalação não exclui a conta remota.
+
+Segurança e retenção
+O serviço utiliza conexão HTTPS, autenticação e controles de acesso; nenhuma medida garante segurança absoluta. Dados de conta, mensagens e moderação podem ser mantidos enquanto necessários ao serviço ou às obrigações legais. Os prazos por categoria, procedimentos de incidentes e bases legais ainda precisam ser formalizados e auditados. Não envie senhas ou documentos por mensagens informais.
+
+Direitos e exclusão
+A LGPD prevê direitos como confirmação, acesso, correção, eliminação quando cabível, informação sobre compartilhamento, revogação de consentimento e oposição nas condições legais. O fluxo oficial de exercício de direitos e exclusão ainda não está completo: veja Exclusão de conta. Antes da divulgação pública, a empresa deverá disponibilizar contato funcional e procedimento de resposta. A ANPD também disponibiliza orientações aos titulares em gov.br/anpd.
+
+Limitações do Beta
+A integração oficial Spotify e a verificação biométrica não estão disponíveis nesta versão. O Beta não exige dados de pagamento. Versão provisória de 10/12/2026, a validar pelo responsável pelo tratamento e assessoria jurídica antes de lançamento comercial.
+
+Documentos: https://afinzer.com.br/termos.html | https://afinzer.com.br/privacidade.html | https://afinzer.com.br/diretrizes.html

@@ -59,4 +59,10 @@ for(const file of await readdir(root,{withFileTypes:true})){
 }
 await cp(resolve(root,'assets'),resolve(out,'assets'),{recursive:true});
 for(const n of [180,192,512])await writeFile(resolve(out,'assets','pwa-icon-'+n+'.png'),png(n));
-console.log('Afinzer PWA: arquivos estáticos e três ícones gerados.');
+// ICO multirresolução do mesmo desenho oficial, para Windows.
+const iconSizes=[16,32,48,256];const iconPngs=iconSizes.map(png);
+const iconHeader=Buffer.alloc(6+16*iconSizes.length);iconHeader.writeUInt16LE(1,2);iconHeader.writeUInt16LE(iconSizes.length,4);
+let offset=iconHeader.length;
+for(let i=0;i<iconSizes.length;i++){const e=6+16*i,n=iconSizes[i];iconHeader[e]=n%256;iconHeader[e+1]=n%256;iconHeader.writeUInt16LE(1,e+4);iconHeader.writeUInt16LE(24,e+6);iconHeader.writeUInt32LE(iconPngs[i].length,e+8);iconHeader.writeUInt32LE(offset,e+12);offset+=iconPngs[i].length;}
+await writeFile(resolve(out,'assets','afinzer-desktop.ico'),Buffer.concat([iconHeader,...iconPngs]));
+console.log('Afinzer PWA: arquivos estáticos e ícones gerados.');

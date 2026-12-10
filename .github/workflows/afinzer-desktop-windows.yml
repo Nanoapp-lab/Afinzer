@@ -2,7 +2,7 @@ name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-desktop-windows]
+    branches: [feature/afinzer-desktop-windows, fix/desktop-icone-termos]
     paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml']
 permissions:
   contents: read
@@ -12,6 +12,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Generate official Windows icon
+        shell: pwsh
+        run: |
+          node scripts/build-pwa.mjs
+          Copy-Item dist/assets/afinzer-desktop.ico desktop/windows/Afinzer.ico
+          if (!(Test-Path desktop/windows/Afinzer.ico)) { throw "Icon missing" }
       - name: Compile desktop
         run: dotnet publish desktop/windows/Afinzer.csproj -c Release -r win-x64 --self-contained true -o desktop-build
       - name: Verify native safety rules

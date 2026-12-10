@@ -20,7 +20,7 @@ internal sealed class MainWindow : Form {
  bool reading=false;
  GlobalSystemMediaTransportControlsSessionManager? manager;
  public MainWindow(){
-  Text="Afinzer — Uma comunidade global"; Width=1180; Height=820; MinimumSize=new Size(640,480); StartPosition=FormStartPosition.CenterScreen;
+  Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath); Text="Afinzer — Uma comunidade global"; Width=1180; Height=820; MinimumSize=new Size(640,480); StartPosition=FormStartPosition.CenterScreen;
   BackColor=Color.FromArgb(36,23,48); Controls.Add(browser); Controls.Add(loading);loading.BringToFront();
   Shown+=async(_,_)=>await Start();
  }
