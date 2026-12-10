@@ -1279,7 +1279,12 @@ export async function initWebApp(context) {
   $('preview-plan').addEventListener('change', event => void changeTestPlan(event.target.value));
   $('preview-return-real').addEventListener('click', () => void changeTestPlan('real'));
   document.querySelectorAll('[data-view]').forEach(button => {
-    button.addEventListener('click', () => showView(button.dataset.view));
+    button.addEventListener('click', () => {
+      if (button.dataset.roomEntry === 'internacional') {
+        roomFilter='internacional'; roomsPage=1; roomSearch=''; $('rooms-search').value=''; $('rooms-country-filter').value='';
+      }
+      showView(button.dataset.view);
+    });
   });
   $('open-global').addEventListener('click', () => void openChat({ id: 'Global', name: 'Chat Global', origin: 'conversas' }));
   $('rooms-global').addEventListener('click', () => void openChat({ id: 'Global', name: 'Chat Global', origin: 'salas' }));

@@ -1,6 +1,6 @@
 # Afinzer — site e portal (pré-lançamento)
 
-Site oficial em português do **Afinzer**, desenvolvido pela **Zetriv Technologies LTDA**. A identidade visual utiliza o símbolo Afinzer em `assets/afinzer-icon.svg`.
+Site oficial e comunidade global do **Afinzer** (interface beta em português brasileiro), desenvolvido pela **Zetriv Technologies LTDA**. A identidade visual utiliza o símbolo Afinzer em `assets/afinzer-icon.svg`.
 
 ## Organização
 
@@ -40,3 +40,7 @@ O nome do projeto na Vercel, o endereço `*.vercel.app` e o conteúdo do site s�
 ## Mercado Pago — laboratório isolado
 
 Checkout Pro / Orders, aplicação Afinzer Premium. Não há cobrança comercial, alterações nas permissões Free/Premium ou concessão real de assinatura. A página planos.html é informativa; pagamentos-teste.html exige administração. Função afinzer-pagamentos-teste usa apenas MERCADO_PAGO_TEST_ACCESS_TOKEN. Para liberar criação de orders de sandbox, é obrigatório adicionar MERCADO_PAGO_TEST_SELLER_ID (ID da conta vendedora de teste, não ID da aplicação) e MERCADO_PAGO_ENABLE_SANDBOX=true, depois de conferir a credencial de teste. O servidor exige identificação de test_user e país MLB e recusa IDs não ORDTST. Caso a API não retorne esses indicadores, mantém bloqueado até revisão. Não usar credenciais de produção. Valores fictícios, não preços comerciais aprovados. Testar cartão com dados oficiais. O servidor nunca atualiza o plano. Webhook autenticado, histórico persistente, conciliação, assinatura, vencimento, reembolso, impostos e ambiente de produção são etapas separadas antes de cobrar. Rodar node --test billing-sandbox.test.mjs e toda a suíte antes do merge.
+
+## Direção internacional
+
+Uma comunidade global, uma identidade por conta, um Chat Global compartilhado e salas por países, cidades e idiomas criadas sob demanda. Preservar moderação, proteção de adultos e regras Free/Premium. Não criar bancos separados por país. A comunicação pública inclui apresentação em inglês e espanhol; a interface completa multilíngue, país de residência no perfil, descoberta internacional e tradução de mensagens ainda exigem implementação e testes. O lançamento em outros mercados depende de privacidade, moderação, idioma e requisitos locais. Nenhuma alteração de preço, pagamento ou credencial nesta etapa.
