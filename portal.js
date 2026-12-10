@@ -96,6 +96,7 @@ async function signOut(closeAfter = false) {
   if(closeAfter === true){
     try{window.chrome?.webview?.postMessage({type:'afinzer-legal-decline'});}catch{}
     try{window.close();}catch{}
+    if(window.chrome?.webview) await new Promise(resolve=>setTimeout(resolve,350));
   }
   location.replace(closeAfter === true ? 'entrar.html?termos=recusados' : 'entrar.html');
 }
@@ -269,7 +270,6 @@ async function initApp() {
     await initWebApp({ authenticated, getToken, user });
   } catch (error) {
     if (error?.status === 401 || !session()) return redirectToLogin();
-    element('app-frame').hidden=false;
     const target = element('app-feedback');
     if (target) {
       target.textContent = 'Não foi possível confirmar sua conta agora. Confira sua conexão e atualize a página.';
