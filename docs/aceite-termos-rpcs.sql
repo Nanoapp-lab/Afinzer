@@ -27,7 +27,7 @@ BEGIN
    WHEN f.proname='definir_plano_teste' THEN 'p_modo IS DISTINCT FROM ''real'''
    ELSE 'true' END;
   olddef := pg_get_functiondef(f.oid);
-  newdef := replace(olddef,f.prosrc,regexp_replace(f.prosrc,'(^|[[:space:]])(begin)([[:space:]])',E'\\1\\2\\3  IF ('||condition||') AND auth.uid() IS NOT NULL THEN PERFORM public.afinzer_exigir_aceite(); END IF;\n','i'));
+  newdef := replace(olddef,f.prosrc,regexp_replace(f.prosrc,'(^|[[:space:]])(begin)([[:space:]])',E'\\1\\2\\3  IF ('||condition||') AND auth.uid() IS NOT NULL THEN PERFORM public.afinzer_exigir_aceite(); END IF;'||chr(10),'i'));
   IF newdef=olddef THEN RAISE EXCEPTION 'Não foi possível inserir guarda: %', f.proname; END IF;
   EXECUTE newdef; n := n+1;
  END LOOP;
