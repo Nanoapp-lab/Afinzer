@@ -48,6 +48,10 @@ internal sealed class MainWindow : Form {
   }
  }
  async Task Receive(CoreWebView2WebMessageReceivedEventArgs e){
+  if(Trusted(e.Source)&&Trusted(browser.Source?.AbsoluteUri)&&new Uri(e.Source).AbsolutePath=="/aceite.html"&&browser.Source?.AbsolutePath=="/aceite.html"){
+   try{using var message=JsonDocument.Parse(e.WebMessageAsJson);if(message.RootElement.ValueKind==JsonValueKind.Object&&message.RootElement.TryGetProperty("type",out var action)&&action.GetString()=="afinzer-legal-decline") Close();}catch{}
+   return;
+  }
   if(!AppPage(e.Source)||!AppPage(browser.Source?.AbsoluteUri)||reading)return;
   try{
    using var doc=JsonDocument.Parse(e.WebMessageAsJson);var r=doc.RootElement;
