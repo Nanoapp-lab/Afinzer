@@ -20,7 +20,7 @@ Deno.serve(async req=>{
    if(!admin.ok||await admin.json()!==true)return reply(403,{error:'Apenas administração'});
    const raw=await req.text();if(raw.length>4000)return reply(413,{error:'Solicitação inválida'});
    const input=JSON.parse(raw);
-   if(!['diagnostico','criar','criar_com_comprador','consultar','recuperar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
+   if(!['diagnostico','criar','criar_com_comprador','criar_anonimo','consultar','recuperar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
    const token=Deno.env.get('MERCADO_PAGO_TEST_ACCESS_TOKEN')||'';
    const seller=Deno.env.get('MERCADO_PAGO_TEST_SELLER_ID')||'';
    const armed=Deno.env.get('MERCADO_PAGO_ENABLE_SANDBOX')==='true';
@@ -52,9 +52,9 @@ Deno.serve(async req=>{
      const item=found.data[0];
      if(!TEST_ORDER.test(item?.id||'')||item.external_reference!=='afinzer-sandbox-'+input.attempt||String(item.user_id)!==seller)return reply(409,{error:'MP_SEARCH_MISMATCH'});
      result=await fetch('https://api.mercadopago.com/v1/orders/'+encodeURIComponent(item.id),{headers:mpHeaders,redirect:'error',signal:AbortSignal.timeout(10000)});
-   }else if(input.action==='criar'||input.action==='criar_com_comprador'){
-     const buyer=input.action==='criar_com_comprador'?input.buyer:null;
-     if(input.action==='criar_com_comprador'&&(!validTestBuyer(buyer)||buyer.toLowerCase()===String(account.email||'').toLowerCase()))return reply(400,{error:'MP_TEST_BUYER_INVALID'});
+   }else if(input.action==='criar'||input.action==='criar_com_comprador'||input.action==='criar_anonimo'){
+     const buyer=input.action==='criar'?null:input.buyer;
+     if(input.action!=='criar'&&(!validTestBuyer(buyer)||buyer.toLowerCase()===String(account.email||'').toLowerCase()))return reply(400,{error:'MP_TEST_BUYER_INVALID'});
      result=await fetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders,'X-Idempotency-Key':input.attempt},body:JSON.stringify(orderBody(input.attempt,buyer)),redirect:'error',signal:AbortSignal.timeout(15000)});
    }else{
      if(!TEST_ORDER.test(input.id||''))return reply(400,{error:'Somente pedido de teste'});

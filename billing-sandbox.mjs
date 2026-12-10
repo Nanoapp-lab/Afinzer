@@ -10,7 +10,7 @@ export function billingDiagnostic(r){
 export function orderErrorMessage(error){
  const code=error?.message||'';
  const messages={
- MP_TEST_BUYER_INVALID:'Informe o e-mail completo da conta compradora de teste (domínio testuser.com), diferente da conta vendedora.',
+ MP_TEST_BUYER_INVALID:'Informe um endereço de e-mail válido, diferente do vendedor. Não é necessário criar uma conta de teste.',
  MP_TEST_ORDER_ID:'Identificador retornado não corresponde a um pedido de teste. Checkout bloqueado.',
  MP_SELLER_MISMATCH:'O vendedor do pedido diverge do vendedor de teste. Checkout bloqueado.',
  MP_APP_MISMATCH:'O número da aplicação retornado diverge da configuração. Confira o N.º da aplicação na seção Conta de teste do Mercado Pago.',
@@ -57,7 +57,7 @@ export function initBillingSandbox({authenticated,user}){
  let record=stored()||{attempt:crypto.randomUUID(),id:null},ready=false,busy=false;
  const save=()=>{const v=JSON.stringify(record);try{localStorage.setItem(key,v);}catch{}try{sessionStorage.setItem(key,v);}catch{}};
  const call=(action,extra={})=>authenticated('/functions/v1/afinzer-pagamentos-teste',{method:'POST',body:JSON.stringify({action,...extra})});
- const experimentKey=key+'_buyer_experiment_v1';
+ const experimentKey=key+'_anonymous_orders_v2';
  const sync=()=>{$('billing-buyer-create').disabled=busy||!ready;$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
  const clearCheckout=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
  const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clearCheckout();$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
@@ -76,20 +76,20 @@ export function initBillingSandbox({authenticated,user}){
    if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Pedido não localizado para esta referência. Confira o ID ou a referência original; nenhum pedido foi criado.';return;}
    display(r,candidate.attempt);
  }
- $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id)await consult(record);}}));
+ $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id){$('billing-status').textContent=result.message+' O pedido antigo foi preservado. Clique no novo teste anônimo para gerar o checkout correto.';}}}));
  $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;if(record.id){await consult(record);return;}save();display(await call('criar',{attempt:record.attempt}));}));
  $('billing-buyer-create').addEventListener('click',()=>void run(async()=>{
    if(!ready)return;
    const email=$('billing-buyer-email').value.trim().toLowerCase();
-   if(!/^(?:test_user_|testuser)[0-9]{1,40}@testuser\.com$/.test(email)){ $('billing-status').textContent=orderErrorMessage(new Error('MP_TEST_BUYER_INVALID'));return;}
+   if(email.length>254||!/^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(email)){ $('billing-status').textContent=orderErrorMessage(new Error('MP_TEST_BUYER_INVALID'));return;}
    let exp;
    try{exp=JSON.parse(localStorage.getItem(experimentKey)||'null');}catch{}
    if(exp&&exp.email!==email){$('billing-status').textContent='Já existe uma tentativa específica com outro comprador. Não criaremos uma duplicata.';return;}
-   if(!exp){if(!window.confirm('Criar um pedido separado de R$ 9,90 exclusivamente fictícios, identificando o comprador de teste? O pedido anterior será preservado.'))return;exp={attempt:crypto.randomUUID(),email,previous:stored()||record};localStorage.setItem(experimentKey,JSON.stringify(exp));}
+   if(!exp){if(!window.confirm('Criar um pedido separado de R$ 9,90 exclusivamente fictícios, usando o fluxo anônimo documentado? O pedido anterior será preservado.'))return;exp={attempt:crypto.randomUUID(),email,previous:stored()||record};localStorage.setItem(experimentKey,JSON.stringify(exp));}
    if(!UUID.test(exp.attempt)||exp.email!==email)throw Error('Tentativa inválida');
    clearCheckout();
    if(exp.id){await consult({attempt:exp.attempt,id:exp.id});return;}
-   const r=await call('criar_com_comprador',{attempt:exp.attempt,buyer:email});
+   const r=await call('criar_anonimo',{attempt:exp.attempt,buyer:email});
    if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
    exp.id=r.id;localStorage.setItem(experimentKey,JSON.stringify(exp));display(r,exp.attempt);
  }));
