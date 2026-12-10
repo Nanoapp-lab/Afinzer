@@ -25,7 +25,7 @@ const roots = new Map();
 const bodyClasses = new Set();
 const bodyStyles = new Map();
 const savedPrefs = new Map();
-const panels = ['inicio', 'deck', 'conexoes', 'conversas', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta'].map(panel => {
+const panels = ['inicio', 'deck', 'conexoes', 'conversas', 'mundial', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta'].map(panel => {
   const node = new FakeNode(); node.dataset.panel = panel; return node;
 });
 const nav = panels.map(panel => {
@@ -294,6 +294,9 @@ assert.equal(panels.find(panel => panel.dataset.panel === 'comunidade').hidden, 
 nav.find(node => node.dataset.view === 'conversas').fire('click');
 await flush();
 assert.ok(find($('direct-inbox-list'), node => node.textContent === 'Beatriz Almeida'), 'Caixa de entrada exibe contatos privados');
+nav.find(node => node.dataset.view === 'mundial').fire('click');
+assert.equal(panels.find(panel => panel.dataset.panel === 'mundial').hidden, false, 'Chat Mundial possui área independente');
+assert.equal(panels.find(panel => panel.dataset.panel === 'conversas').hidden, true, 'Privadas ficam separadas');
 nav.find(node => node.dataset.view === 'deck').fire('click');
 assert.equal($('plan-pill').textContent, '👑 Premium', 'A assinatura real é apresentada inicialmente');
 assert.equal($('real-plan-pill').textContent, '👑 Premium original', 'A assinatura original é preservada');
