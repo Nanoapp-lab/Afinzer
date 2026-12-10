@@ -2,8 +2,8 @@ name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, main]
-    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs']
+    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, feature/licenca-instalacao-beta, main]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs', 'installer-license.test.mjs', 'licenca-windows.html', 'privacidade.html']
 permissions:
   contents: read
 jobs:
