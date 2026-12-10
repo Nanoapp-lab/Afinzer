@@ -217,11 +217,46 @@ async function initAccount() {
   } catch { redirectToLogin(); }
 }
 
+const LEGAL_VERSION = 'beta-2026-12-10-v1';
+async function legalStatus() {
+  return authenticated('/rest/v1/rpc/afinzer_termos_status',{method:'POST',body:'{}'});
+}
+async function initLegalAccept() {
+  const status=element('legal-feedback'), submit=element('legal-submit'), check=element('legal-consent');
+  let ready=false;
+  element('legal-decline').addEventListener('click',signOut);
+  check.addEventListener('change',()=>{submit.disabled=!(ready&&check.checked);});
+  element('legal-accept-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!ready||!check.checked)return;
+    submit.disabled=true;
+    status.textContent='Registrando sua aceitação…';
+    try{
+      const result=await authenticated('/rest/v1/rpc/afinzer_termos_aceitar',{method:'POST',body:JSON.stringify({p_versao:LEGAL_VERSION,p_plataforma:globalThis.window?.chrome?.webview?'windows':'web'})});
+      if(result?.versao!==LEGAL_VERSION||result?.aceito!==true)throw Error('Aceite não confirmado');
+      location.replace('app.html');
+    }catch{status.textContent='Não foi possível confirmar seu aceite. Tente novamente.';submit.disabled=!check.checked;}
+  });
+  try{
+    const user=await currentUser();
+    if(!user?.id)return redirectToLogin();
+    const result=await legalStatus();
+    if(result?.versao!==LEGAL_VERSION)throw Error('Versão divergente');
+    if(result.aceito===true)return location.replace('app.html');
+    ready=true;submit.disabled=!check.checked;
+    status.textContent='Leia os documentos e confirme para continuar.';
+  }catch(error){
+    if(error?.status===401||!session())return redirectToLogin();
+    status.textContent='Não foi possível verificar os termos. Atualize a página ou procure o suporte.';
+  }
+}
 async function initApp() {
   attachLogout();
   try {
     const user = await currentUser();
     if (!user?.id) return redirectToLogin();
+    const legal=await legalStatus().catch(()=>null);
+    if(legal?.versao!==LEGAL_VERSION||legal?.aceito!==true)return location.replace('aceite.html');
     const { initWebApp } = await import('./app.js');
     await initWebApp({ authenticated, getToken, user });
   } catch (error) {
@@ -640,6 +675,7 @@ async function initBillingTest(){
 const page = document.body.dataset.portalPage;
 if (page === 'login') initLogin();
 if (page === 'app') initApp();
+if (page === 'legal-accept') initLegalAccept();
 if (page === 'account') initAccount();
 if (page === 'admin') initAdmin();
 
