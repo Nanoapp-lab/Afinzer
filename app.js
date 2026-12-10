@@ -13,7 +13,7 @@ import { roomCountdown } from './room-countdown.mjs';
 import { initSpotify, getSpotifyTracks, renderSpotifyTrack } from './spotify-web.mjs';
 import {initLocalMusic,getMusicTracks,renderMusicTrack} from './music-web.mjs';
 const $ = id => document.getElementById(id);
-const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'mundial', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
+const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'nacional', 'mundial', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
 let api;
 let userProfile = null;
 let isPremium = false;
@@ -238,6 +238,7 @@ async function uploadWallpaper(event) {
 }
 const validColor = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : null;
 const visualPremium = () => isPremium;
+const isPublicChat = room => ['Global','NacionalBR'].includes(room.id);
 const isSubjectRoom = room => !String(room.cidade || '').trim() && String(room.id || '').startsWith('public:assunto_');
 
 function make(tag, className, value) {
@@ -434,12 +435,13 @@ function updatePlanPresentation() {
     ? `Modo ${isPremium ? 'Premium' : 'Free'} de TESTE ativo. As permissões são aplicadas de verdade nesta conta, enquanto a assinatura original permanece ${realLabel}. Você pode alternar novamente ou restaurar o plano original.`
     : '';
   $('home-plan-info').textContent = isPremium
-    ? `Premium: Chat Mundial e salas ilimitados, salas por cidade e Conversa às Cegas liberadas.${testing ? ' TESTE ativo.' : ''}`
-    : `Free: 30 minutos grátis diários compartilhados entre o Chat Mundial e as salas por assunto. Salas por cidade e Conversa às Cegas bloqueadas.${testing ? ' TESTE ativo.' : ''}`;
-  $('mundial-plan-note').textContent = isPremium ? '👑 Premium: Chat Mundial ilimitado.' : 'Free: 30 minutos diários compartilhados com as salas por assunto.';
+    ? `Premium: Chats Mundial e Nacional BR e salas ilimitados, salas por cidade e Conversa às Cegas liberadas.${testing ? ' TESTE ativo.' : ''}`
+    : `Free: 30 minutos grátis diários compartilhados entre o Chat Mundial, Chat Nacional BR e as salas por assunto. Salas por cidade e Conversa às Cegas bloqueadas.${testing ? ' TESTE ativo.' : ''}`;
+  $('mundial-plan-note').textContent = isPremium ? '👑 Premium: Chat Mundial ilimitado.' : 'Free: 30 minutos diários compartilhados entre Mundial, Nacional BR e salas por assunto.';
+  $('nacional-plan-note').textContent = isPremium ? '👑 Premium: Chat Nacional BR ilimitado.' : 'Free: 30 minutos diários compartilhados entre Mundial, Nacional BR e salas por assunto.';
   $('rooms-plan-note').textContent = isPremium
-    ? `👑 Premium: Chat Mundial e salas ilimitados, incluindo salas por cidade e internacionais.${testing ? ' Modo de teste.' : ''}`
-    : `♡ Free: 30 min/dia compartilhados entre Global e salas por assunto. Salas por cidade e internacionais são Premium.${testing ? ' Modo de teste.' : ''}`;
+    ? `👑 Premium: Chats Mundial e Nacional BR e salas ilimitados, incluindo salas por cidade e internacionais.${testing ? ' Modo de teste.' : ''}`
+    : `♡ Free: 30 min/dia compartilhados entre Mundial, Nacional BR e salas por assunto. Salas por cidade e internacionais são Premium.${testing ? ' Modo de teste.' : ''}`;
   $('rooms-create-note').textContent = !planVerified
     ? 'Não foi possível conferir sua assinatura. Recarregue para tentar criar uma sala.'
     : isPremium ? 'Seu plano Premium permite criar salas. As novas salas aparecem também no Android.'
@@ -687,11 +689,11 @@ function chatAccessText(state) {
     : `♡ Free ${modeLabel} · 30 minutos compartilhados por dia`;
 }
 function roomTimeRpc(room) {
-  return room.id === 'Global' ? 'tempo_chat_global'
+  return isPublicChat(room) ? 'tempo_chat_global'
     : isSubjectRoom(room) ? 'tempo_assunto_compartilhado' : 'tempo_sala_assunto';
 }
 function roomTimePayload(room, action) {
-  return room.id === 'Global' ? { p_acao: action } : { p_sala_id: room.id, p_acao: action };
+  return isPublicChat(room) ? { p_acao: action } : { p_sala_id: room.id, p_acao: action };
 }
 function setChatEnabled(enabled) {
   $('chat-input').disabled = !enabled;
@@ -905,7 +907,7 @@ async function openChat(room) {
     if (currentView === 'salas') void loadRooms();
     return;
   }
-  if (!planVerified || (room.id !== 'Global' && !isPremium && !isSubjectRoom(room))) {
+  if (!planVerified || (!isPublicChat(room) && !isPremium && !isSubjectRoom(room))) {
     friendly(!planVerified ? 'Não foi possível conferir seu plano. Entre novamente.' : 'Esta sala é exclusiva para assinantes Premium.', true);
     return;
   }
@@ -932,8 +934,8 @@ async function openChat(room) {
     if (allowed?.permitido !== true) {
       friendly(allowed?.motivo === 'expired'
         ? '⏰ O prazo desta sala terminou. Volte às salas para escolher outra.'
-        : room.id === 'Global' || isSubjectRoom(room)
-        ? 'Seus 30 minutos compartilhados entre o Global e as salas por assunto terminaram. Volte amanhã ou escolha Premium.'
+        : isPublicChat(room) || isSubjectRoom(room)
+        ? 'Seus 30 minutos compartilhados entre o Mundial, Nacional BR e as salas por assunto terminaram. Volte amanhã ou escolha Premium.'
         : 'Essa sala exige uma conta Premium ativa.', true, 'chat-feedback');
       await leaveChat();
       return;
@@ -1321,6 +1323,7 @@ export async function initWebApp(context) {
       showView(button.dataset.view);
     });
   });
+  $('open-national').addEventListener('click', () => void openChat({ id: 'NacionalBR', name: 'Chat Nacional BR', origin: 'nacional' }));
   $('open-global').addEventListener('click', () => void openChat({ id: 'Global', name: 'Chat Mundial', origin: 'mundial' }));
   const openBlind = () => {
     if (!planVerified || !isPremium) {
@@ -1359,7 +1362,7 @@ export async function initWebApp(context) {
     $('create-room-dialog').showModal();
   });
   $('rooms-rules').addEventListener('click', () => window.alert(
-    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Mundial e as salas por assunto.\n\nPremium: Chat Mundial e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 3, 6, 12 ou 24 horas, conforme a duração escolhida. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
+    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Mundial, Chat Nacional BR e as salas por assunto.\n\nPremium: Chats Mundial e Nacional BR e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 3, 6, 12 ou 24 horas, conforme a duração escolhida. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
   ));
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
   $('create-room-type').addEventListener('change', configureRoomType);
