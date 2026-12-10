@@ -171,6 +171,8 @@ async function initAccount() {
   try {
     const user = await currentUser();
     if (!user?.id) return redirectToLogin();
+    const legal=await legalStatus().catch(()=>null);
+    if(legal?.versao!==LEGAL_VERSION||legal?.aceito!==true)return location.replace('aceite.html');
     element('account-email').textContent = user.email || 'Conta autenticada';
     element('account-content').hidden = false;
     const securityDetails = element('change-password-details');
