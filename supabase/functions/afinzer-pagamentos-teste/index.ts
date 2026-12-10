@@ -1,4 +1,4 @@
-import {testSeller,orderBody,validatedOrder,UUID,TEST_ORDER} from './orders.mjs';
+import {testSeller,orderBody,validatedOrder,UUID,TEST_ORDER,APP_ID,OrderValidationError} from './orders.mjs';
 const base=Deno.env.get('SUPABASE_URL')||'';
 function publicKey(){try{return Deno.env.get('SUPABASE_ANON_KEY')||JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||'';}catch{return '';}}
 const key=publicKey();
@@ -20,7 +20,7 @@ Deno.serve(async req=>{
    if(!admin.ok||await admin.json()!==true)return reply(403,{error:'Apenas administração'});
    const raw=await req.text();if(raw.length>4000)return reply(413,{error:'Solicitação inválida'});
    const input=JSON.parse(raw);
-   if(!['diagnostico','criar','consultar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
+   if(!['diagnostico','criar','consultar','recuperar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
    const token=Deno.env.get('MERCADO_PAGO_TEST_ACCESS_TOKEN')||'';
    const seller=Deno.env.get('MERCADO_PAGO_TEST_SELLER_ID')||'';
    const armed=Deno.env.get('MERCADO_PAGO_ENABLE_SANDBOX')==='true';
@@ -36,16 +36,38 @@ Deno.serve(async req=>{
    if(input.action==='diagnostico')return reply(200,status);
    if(!verified||!armed)return reply(403,{error:'Sandbox bloqueado: confirme o vendedor de teste e habilite somente o teste'});
    if(!UUID.test(input.attempt||''))return reply(400,{error:'Identificador inválido'});
+   const expectedApp=Deno.env.get('MERCADO_PAGO_TEST_APP_ID')||APP_ID;
+   if(!/^[0-9]+$/.test(expectedApp))return reply(403,{error:'MP_APP_CONFIG_INVALID'});
    let result;
-   if(input.action==='criar'){
+   if(input.action==='recuperar'){
+     // Read-only: locate the same attempt, even when the original response was lost.
+     const now=Date.now();
+     const query=new URLSearchParams({begin_date:new Date(now-7*86400000).toISOString(),end_date:new Date(now).toISOString(),external_reference:'afinzer-sandbox-'+input.attempt,limit:'2'});
+     const search=await fetch('https://api.mercadopago.com/v1/orders?'+query,{headers:mpHeaders,redirect:'error',signal:AbortSignal.timeout(10000)});
+     if(!search.ok)return reply(502,{error:'MP_SEARCH_HTTP_'+search.status});
+     const found=await search.json();
+     if(!Array.isArray(found.data))return reply(502,{error:'MP_SEARCH_INVALID'});
+     if(found.data.length===0)return reply(200,{environment:'test',premium_activated:false,not_found:true});
+     if(found.data.length!==1||Number(found.paging?.total||1)!==1)return reply(409,{error:'MP_MULTIPLE_ORDERS'});
+     const item=found.data[0];
+     if(!TEST_ORDER.test(item?.id||'')||item.external_reference!=='afinzer-sandbox-'+input.attempt||String(item.user_id)!==seller)return reply(409,{error:'MP_SEARCH_MISMATCH'});
+     result=await fetch('https://api.mercadopago.com/v1/orders/'+encodeURIComponent(item.id),{headers:mpHeaders,redirect:'error',signal:AbortSignal.timeout(10000)});
+   }else if(input.action==='criar'){
      result=await fetch('https://api.mercadopago.com/v1/orders',{method:'POST',headers:{...mpHeaders,'X-Idempotency-Key':input.attempt},body:JSON.stringify(orderBody(input.attempt)),redirect:'error',signal:AbortSignal.timeout(15000)});
    }else{
      if(!TEST_ORDER.test(input.id||''))return reply(400,{error:'Somente pedido de teste'});
      result=await fetch('https://api.mercadopago.com/v1/orders/'+encodeURIComponent(input.id),{headers:mpHeaders,redirect:'error',signal:AbortSignal.timeout(10000)});
    }
-   if(!result.ok)return reply(502,{error:'Mercado Pago não confirmou o pedido de teste',provider_status:result.status});
+   if(!result.ok){
+     console.warn('afinzer sandbox: provider HTTP '+result.status);
+     return reply(502,{error:'MP_ORDER_HTTP_'+result.status});
+   }
    const data=await result.json();
    if(input.action==='consultar'&&data.id!==input.id)return reply(502,{error:'Pedido divergente'});
-   return reply(200,validatedOrder(data,seller,input.attempt));
- }catch{return reply(503,{error:'Não foi possível concluir a operação de teste. Nenhum plano foi alterado.'});}
+   return reply(200,validatedOrder(data,seller,input.attempt,expectedApp));
+ }catch(error){
+   if(error instanceof OrderValidationError){console.warn('afinzer sandbox: '+error.code);return reply(409,{error:error.code});}
+   console.warn('afinzer sandbox: transport or unexpected response');
+   return reply(503,{error:'MP_RESPONSE_UNCONFIRMED'});
+ }
 });

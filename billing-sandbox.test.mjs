@@ -17,3 +17,8 @@ assert.throws(()=>validatedOrder({...fixture,currency:'USD'},id,attempt));
 assert.throws(()=>validatedOrder({...fixture,total_amount:'1.00'},id,attempt));
 assert.throws(()=>validatedOrder({...fixture,integration_data:{application_id:'wrong'}},id,attempt));
 console.log('Sandbox: vendedor, ambiente, aplicação, valor, referência, URL e estados conferidos com dados fictícios.');
+
+assert.throws(()=>validatedOrder({...fixture,integration_data:{application_id:'12345'}},id,attempt),{code:'MP_APP_MISMATCH'});
+assert.equal(validatedOrder({...fixture,integration_data:{application_id:'12345'}},id,attempt,'12345').state,'pendente');
+assert.throws(()=>validatedOrder({...fixture,id:'ORDREAL'},id,attempt),{code:'MP_TEST_ORDER_ID'});
+assert.throws(()=>validatedOrder({...fixture,external_reference:'wrong'},id,attempt),{code:'MP_REFERENCE_MISMATCH'});
