@@ -8,9 +8,11 @@ export function testSeller(me, expected){
     String(me?.id)===expected && me?.site_id==='MLB' &&
     Array.isArray(me?.tags) && me.tags.includes('test_user');
 }
-export function orderBody(attempt){
+export function validTestBuyer(email){return typeof email==='string' && /^(?:test_user_|testuser)[0-9]{1,40}@testuser\.com$/i.test(email);}
+export function orderBody(attempt, buyer=null){
   if(!UUID.test(attempt))throw Error('Tentativa inválida');
-  return {type:'online',processing_mode:'manual',total_amount:AMOUNT,
+  if(buyer!==null&&!validTestBuyer(buyer))throw Error('MP_TEST_BUYER_INVALID');
+  return {type:'online',processing_mode:'manual',total_amount:AMOUNT,...(buyer?{payer:{email:buyer}}:{}),
     external_reference:'afinzer-sandbox-'+attempt,
     description:'Afinzer Premium — SIMULAÇÃO SEM VALOR REAL',
     items:[{title:'Afinzer Premium — TESTE',quantity:1,unit_price:AMOUNT}]};
