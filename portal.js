@@ -265,9 +265,11 @@ async function initApp() {
     const legal=await legalStatus().catch(()=>null);
     if(legal?.versao!==LEGAL_VERSION||legal?.aceito!==true)return location.replace('aceite.html');
     const { initWebApp } = await import('./app.js');
+    element('app-frame').hidden=false;
     await initWebApp({ authenticated, getToken, user });
   } catch (error) {
     if (error?.status === 401 || !session()) return redirectToLogin();
+    element('app-frame').hidden=false;
     const target = element('app-feedback');
     if (target) {
       target.textContent = 'Não foi possível confirmar sua conta agora. Confira sua conexão e atualize a página.';
