@@ -1,1 +1,10 @@
-import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const html=readFileSync(new URL('./app.html',import.meta.url),'utf8');const js=readFileSync(new URL('./music-web.mjs',import.meta.url),'utf8');assert.match(html,/id="profile-age"[^>]*><\/p><div id="profile-current-media"/);assert.match(html,/github\.com\/Nanoapp-lab\/Afinzer\/actions\/runs\/\d+/);assert.match(html,/id="local-music-settings"/);assert.match(js,/renderMusicTrack\(header,t\)/);assert.match(js,/nenhuma mídia recebida/);
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const html=read('./app.html'),js=read('./music-web.mjs'),download=read('./baixar.html'),config=JSON.parse(read('./vercel.json'));
+assert.match(html,/id="profile-age"[^>]*><\/p><div id="profile-current-media"/);
+assert.match(html,/id="desktop-music-enabled"/);
+assert.match(html,/href="baixar.html">↓ Baixar Afinzer para Windows/);
+assert.doesNotMatch(html,/id="local-music-source"|id="local-music-key"|github\.com\/Nanoapp-lab\/Afinzer\/actions\/runs/);
+assert.match(js,/renderMusicTrack\(header,t\)/);
+assert.match(download,/href="\/downloads\/AfinzerSetup.exe"/);
+assert.ok(config.redirects.some(r=>r.source==='/downloads/AfinzerSetup.exe'&&r.destination.endsWith('/desktop-v0.1.2/AfinzerSetup.exe')&&!r.permanent));
