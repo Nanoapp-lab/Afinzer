@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {initBillingSandbox} from './billing-sandbox.mjs';
+const html=readFileSync(new URL('./pagamentos-teste.html',import.meta.url),'utf8');
+assert.match(html,/R\$ 9,90/);
+assert.match(html,/<details class="billing-recovery"><summary>Diagnóstico avançado/);
+const ids=[...html.matchAll(/id="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length);
+const nodes=Object.fromEntries(ids.map(id=>[id,{value:id==='billing-buyer-email'?'comprador@example.com':'',addEventListener(){},removeAttribute(){}}]));
+globalThis.document={getElementById:id=>{assert.ok(nodes[id],id);return nodes[id];}};
+globalThis.localStorage={getItem(){return null;}};
+initBillingSandbox({authenticated:async()=>{throw Error('Unexpected request');},user:{id:'test'}});
+assert.equal(nodes['billing-pay'].disabled,false);
+assert.equal(nodes['billing-check'].disabled,true);
