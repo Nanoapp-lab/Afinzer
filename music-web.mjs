@@ -18,39 +18,14 @@ let stopDesktopMusic=null;
 export async function stopMusicBeforeLogout(api){stopDesktopMusic?.();save(null);try{await call(api,'stop')}catch{}}
 export function initLocalMusic(api){
  const $=id=>document.getElementById(id);
- const consent=$('local-music-consent'),source=$('local-music-source'),start=$('local-music-start'),stop=$('local-music-stop'),key=$('local-music-key'),copy=$('local-music-copy'),status=$('local-music-status'),track=$('local-music-current');
- if(!consent||!source||!start||!stop||!key||!copy||!status||!track)return;
- const header=$('profile-current-media');
+ const track=$('local-music-current'),header=$('profile-current-media'),status=$('local-music-status'),stop=$('local-music-stop');
+ if(!track||!status||!stop)return;
  const bridge=globalThis.window?.chrome?.webview;
  if(bridge&&typeof bridge.postMessage==='function'&&typeof bridge.addEventListener==='function'&&$('desktop-music-enabled')){initDesktopMusic(api,bridge,track,header);return;}
- const renderOwn=t=>{renderMusicTrack(track,t);if(header)renderMusicTrack(header,t);};
- let p=read(),busy=false,code='',lastRenew=0,closed=false,timer=null;
- if(p?.uid!==api.user.id||!/^[a-f0-9]{64}$/.test(p?.hash||''))p=null;
- const sync=()=>{if(p&&!timer)timer=setInterval(()=>void tick(),15000);if(!p&&timer){clearInterval(timer);timer=null;}start.disabled=busy||!consent.checked||!!p;source.disabled=!!p||busy;consent.disabled=!!p||busy;stop.disabled=busy||!p;key.hidden=!code;copy.hidden=!code;key.value=code;};
- async function end(){
-   busy=true;sync();try{if(!await call(api,'stop'))throw Error('stop');status.textContent='Compartilhamento desativado.';}catch{status.textContent='Conector desativado nesta aba. A publicação expira automaticamente.';}
-   finally{p=null;code='';save(null);consent.checked=false;renderOwn(null);busy=false;sync();}
- }
- async function tick(){
-   if(!p||busy||closed)return;busy=true;const current=p;
-   try{if(Date.now()-lastRenew>=25000){if(await call(api,'renew',{p_hash:current.hash})!==true){p=null;code='';save(null);consent.checked=false;status.textContent='Vínculo expirado. Gere um novo código.';renderOwn(null);return;}lastRenew=Date.now();}
-   const rows=await call(api,'visible',{p_ids:[api.user.id]});if(!Array.isArray(rows))throw Error('visible');const t=rows.find(t=>t.usuario_id===api.user.id&&validMedia(t));if(p!==current)return;
-   renderOwn(t);status.textContent=t?'Mídia recebida do conector. Compartilhamento ativo.':code?'Autorização criada. Abra o conector, cole o código e reproduza mídia nele.':'Autorização ativa, mas nenhuma mídia recebida. Se ainda não vinculou o programa, pare e gere um novo código.';}
-   catch{renderOwn(null);status.textContent='Conexão não confirmada. A publicação expira se não for atualizada.';}finally{busy=false;sync();}
- }
- consent.addEventListener('change',sync);stop.addEventListener('click',()=>void end());
- copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code);status.textContent='Código copiado. Cole somente no conector Afinzer Music.';}catch{key.focus();key.select();}});
- start.addEventListener('click',async()=>{
-   if(busy||p||!consent.checked)return;busy=true;sync();
-   try{code=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
-   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code))),x=>x.toString(16).padStart(2,'0')).join('');
-   if(await call(api,'pair',{p_hash:hash,p_source:source.value})!==true)throw Error('pair');
-   p={uid:api.user.id,hash,source:source.value};save(p);lastRenew=Date.now();status.textContent='Código gerado. Abra o conector e cole o código. Não compartilhe com terceiros.';renderOwn(null);
-   }catch{code='';status.textContent='Não foi possível autorizar o conector.';}finally{busy=false;sync();}
- });
- if(p){source.value=p.source;consent.checked=true;const settings=$('local-music-settings');if(settings)settings.open=true;}sync();if(p)void tick();
- // Lease requires the authenticated page to keep renewing; no account access token leaves it.
- window.addEventListener('pagehide',()=>{closed=true;if(timer){clearInterval(timer);timer=null;}});window.addEventListener('pageshow',()=>{closed=false;sync();if(p)void tick();});
+ // A versão web não solicita códigos nem acesso ao player. Apenas mostra a publicação autorizada.
+ const previous=read();stop.hidden=previous?.uid!==api.user.id;
+ stop.addEventListener('click',async()=>{stop.disabled=true;try{if(await call(api,'stop')!==true)throw Error('stop');save(null);stop.hidden=true;status.textContent='Vínculo antigo encerrado. Use o Afinzer instalado.';}catch{status.textContent='Não foi possível encerrar o vínculo. Ele expira automaticamente.';}finally{stop.disabled=false;}});
+
 }
 
 const DESKTOP_PUSH='https://bzjwgvnyfunlwxfzbbbc.supabase.co/rest/v1/rpc/afinzer_music_push';

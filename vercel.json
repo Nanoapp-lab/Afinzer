@@ -38,5 +38,17 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/downloads/AfinzerSetup.exe",
+      "destination": "https://github.com/Nanoapp-lab/Afinzer/releases/download/desktop-v0.1.2/AfinzerSetup.exe",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/SHA256.txt",
+      "destination": "https://github.com/Nanoapp-lab/Afinzer/releases/download/desktop-v0.1.2/SHA256.txt",
+      "permanent": false
+    }
   ]
 }

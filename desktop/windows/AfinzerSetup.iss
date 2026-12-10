@@ -1,7 +1,7 @@
 [Setup]
 AppId=Afinzer.Desktop.Beta
 AppName=Afinzer
-AppVersion=0.1.1
+AppVersion=0.1.2
 AppPublisher=Zetriv Technologies LTDA
 AppPublisherURL=https://afinzer.com.br
 DefaultDirName={localappdata}\Programs\Afinzer
@@ -15,6 +15,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=afinzer-desktop.ico
+InfoBeforeFile=Informacoes-privacidade.txt
 UninstallDisplayIcon={app}\Afinzer.exe
 CloseApplications=yes
 [Languages]
