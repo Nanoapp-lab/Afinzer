@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17" fill="#65368D" stroke="#E9B4FA" stroke-width="2.8"/><ellipse cx="24" cy="24" rx="8" ry="17" stroke="#E9B4FA" stroke-width="2.4"/><path d="M8 24h32M11 15h26M11 33h26" stroke="#E9B4FA" stroke-width="2.2" stroke-linecap="round"/><path d="m39 3 1.6 4.4L45 9l-4.4 1.6L39 15l-1.6-4.4L33 9l4.4-1.6Z" fill="#F5DB8F"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<defs><linearGradient id="ring" x1="7" y1="6" x2="55" y2="57" gradientUnits="userSpaceOnUse"><stop stop-color="#F9B9FF"/><stop offset=".48" stop-color="#B75EED"/><stop offset="1" stop-color="#6CD8FB"/></linearGradient><radialGradient id="world" cx=".32" cy=".22" r=".9"><stop stop-color="#7546B0"/><stop offset="1" stop-color="#28113C"/></radialGradient><linearGradient id="chat" x1="38" y1="35" x2="59" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#F58AD6"/><stop offset="1" stop-color="#9B56E9"/></linearGradient></defs>
+<circle cx="28" cy="28" r="23" fill="url(#world)" stroke="url(#ring)" stroke-width="4.5"/>
+<ellipse cx="28" cy="28" rx="10" ry="23" stroke="#D9B8FF" stroke-width="2.7"/>
+<path d="M6 28h44M11 14c10 7 24 7 34 0M11 42c9-6 20-7 30-2" stroke="#D9B8FF" stroke-width="2.7" stroke-linecap="round"/>
+<path d="M42 35c10-3 19 3 19 12 0 8-7 13-16 12l-9 4 2-8c-6-5-5-16 4-20Z" fill="#30163F" stroke="url(#chat)" stroke-width="3.8" stroke-linejoin="round"/>
+<circle cx="43" cy="47" r="2" fill="#F9D7FF"/><circle cx="49" cy="47" r="2" fill="#F9D7FF"/><circle cx="55" cy="47" r="2" fill="#F9D7FF"/>
+<path d="m53 3 2.2 6.8L62 12l-6.8 2.2L53 21l-2.2-6.8L44 12l6.8-2.2Z" fill="#DDF47D"/>
+</svg>
