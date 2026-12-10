@@ -111,6 +111,11 @@ async function initLogin() {
   // O e-mail apenas identifica qual conta mostra a escolha; permissões de
   // moderação continuam conferidas pelo RPC protegido no Supabase.
   async function finishLogin(user) {
+    // Destino fixo, sem redirecionamento arbitrário. O laboratório também confere a autorização.
+    if (new URLSearchParams(location.search).get('destino') === 'pagamentos-teste' && await isAdmin()) {
+      location.replace('pagamentos-teste.html');
+      return;
+    }
     if (user?.email?.trim().toLowerCase() === '01juliano02@gmail.com' && await isAdmin()) {
       element('login-card').hidden = true;
       element('entry-choices').hidden = false;
@@ -602,15 +607,33 @@ async function initAdmin() {
   } catch { redirectToLogin(); }
 }
 
+function billingLogin(){
+  clearSession();
+  location.replace('entrar.html?destino=pagamentos-teste');
+}
 async function initBillingTest(){
   attachLogout();
+  const panel=element('billing-test-panel');
+  panel.hidden=true;
+  if(!session()?.refresh_token)return billingLogin();
+  let user;
   try{
-    const user=await currentUser();if(!user?.id)return redirectToLogin();
-    if(!(await isAdmin())){setMessage('Acesso restrito à administração.',true);return;}
-    element('billing-test-panel').hidden=false;
+    user=await currentUser();
+    if(!user?.id)return billingLogin();
+    if(!(await isAdmin())){setMessage('Acesso restrito à administração. Entre com uma conta autorizada.',true);return;}
+  }catch(error){
+    if(!session()||error?.status===401)return billingLogin();
+    setMessage('Não foi possível verificar a autorização. Confira a conexão e tente novamente.',true);
+    return;
+  }
+  try{
     const {initBillingSandbox}=await import('./billing-sandbox.mjs');
     initBillingSandbox({authenticated,user});
-  }catch{setMessage('Não foi possível confirmar sua sessão.',true);}
+    panel.hidden=false;
+    setMessage('Administrador autenticado. Ambiente exclusivo de testes.');
+  }catch{
+    setMessage('Sessão confirmada, mas não foi possível carregar o laboratório. Atualize a página.',true);
+  }
 }
 
 const page = document.body.dataset.portalPage;
