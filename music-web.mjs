@@ -61,11 +61,11 @@ function initDesktopMusic(api,bridge,track,header){
  let pair=null,timer=null,busy=false,generation=0,pending=null,lastPush=0,lastMedia='',lastRenew=0;
  const render=t=>{renderMusicTrack(track,t);if(header)renderMusicTrack(header,t);};
  const read=()=>new Promise(resolve=>{
-   const id=crypto.randomUUID(); const timeout=setTimeout(()=>{pending=null;resolve(null)},4500);
+   const id=crypto.randomUUID(); const timeout=setTimeout(()=>{pending=null;resolve({media:null,diagnostic:'bridge-timeout'})},4500);
    pending={id,resolve:v=>{clearTimeout(timeout);pending=null;resolve(v)}};
-   try{bridge.postMessage({type:'afinzer-media-read',id})}catch{pending.resolve(null)}
+   try{bridge.postMessage({type:'afinzer-media-read',id})}catch{pending.resolve({media:null,diagnostic:'bridge-timeout'})}
  });
- bridge.addEventListener('message',e=>{if(pending&&e.data?.type==='afinzer-media-result'&&e.data.id===pending.id)pending.resolve(desktopMediaValid(e.data.media)?e.data.media:null)});
+ bridge.addEventListener('message',e=>{if(pending&&e.data?.type==='afinzer-media-result'&&e.data.id===pending.id)pending.resolve({media:desktopMediaValid(e.data.media)?e.data.media:null,diagnostic:e.data.diagnostic||'no-session'})});
  const push=async(p,t)=>{
    const r=await fetch(DESKTOP_PUSH,{method:'POST',headers:{apikey:'sb_publishable_RX499hxGk3MI_WRF33POng_HcbiCl1O','Content-Type':'application/json'},body:JSON.stringify({p_key:p.key,p_source:p.source,p_title:t?.title||'',p_artist:t?.artist||'',p_kind:t?.kind||'media'}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
    return r.ok&&(await r.text()).trim()==='true';
@@ -76,11 +76,12 @@ function initDesktopMusic(api,bridge,track,header){
  async function tick(){
   if(busy||!enabled.checked)return;busy=true;const gen=generation;
   try{
-   const t=await read();if(gen!==generation||!enabled.checked)return;
+   const result=await read();const t=result.media;if(gen!==generation||!enabled.checked)return;
    if(!t){
-    if(pair&&lastMedia){await push(pair,null);lastMedia='';}
+    if(pair&&lastMedia){try{await push(pair,null)}catch{}lastMedia='';}
+    if(pair&&Date.now()-lastRenew>25000){try{if(await call(api,'renew',{p_hash:pair.hash})===true)lastRenew=Date.now();else pair=null;}catch{pair=null;}}
     if(gen!==generation)return;
-    render(null);status.textContent='Nenhum player compatível em reprodução no Windows.';return;
+    render(null);status.textContent=({'bridge-timeout':'O aplicativo Windows não respondeu à consulta de música.','no-session':'O Windows não informou uma sessão de VLC ou Media Player compatível.','not-playing':'Player encontrado, mas não está reproduzindo.','no-metadata':'Player reproduzindo, mas o Windows não forneceu um título compartilhável.','metadata-error':'O Windows não conseguiu ler os dados da faixa.','windows-error':'Não foi possível acessar as sessões de mídia do Windows.'})[result.diagnostic]||'Nenhuma faixa compatível recebida.';return;
    }
    if(!pair||pair.source!==t.source||Date.now()-pair.created>6900000){
     const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -91,7 +92,7 @@ function initDesktopMusic(api,bridge,track,header){
     pair={key,hash,source:t.source,created:Date.now()};lastMedia='';lastPush=0;lastRenew=Date.now();
    }
    if(Date.now()-lastRenew>25000){
-    if(await call(api,'renew',{p_hash:pair.hash})!==true){pair=null;lastMedia='';return;}lastRenew=Date.now();
+    if(await call(api,'renew',{p_hash:pair.hash})!==true){pair=null;lastMedia='';status.textContent='Autorização expirada; reconectando automaticamente.';return;}lastRenew=Date.now();
    }
    if(gen!==generation||!pair)return;
    const sig=JSON.stringify(t);
@@ -103,7 +104,7 @@ function initDesktopMusic(api,bridge,track,header){
    const confirmed=(await getMusicTracks(api,[api.user.id])).get(api.user.id);
    if(gen!==generation)return;
    render(confirmed);status.textContent=confirmed?'Compartilhamento ativo.':'Aguardando confirmação do servidor.';
-  }catch{if(gen===generation){render(null);status.textContent='Não foi possível confirmar o compartilhamento. Tentaremos novamente enquanto estiver ativo.';}}
+  }catch(error){if(gen===generation){render(null);status.textContent=({'pair':'O servidor não confirmou a autorização musical.','push':'A música foi capturada, mas o servidor não aceitou a publicação.'})[error?.message]||'Não foi possível confirmar o compartilhamento com o servidor.';}}
   finally{busy=false;}
  }
  enabled.addEventListener('change',()=>{if(!enabled.checked){void stop();return;}generation++;status.textContent='Consultando mídia do Windows…';timer=setInterval(()=>void tick(),5000);void tick();});
