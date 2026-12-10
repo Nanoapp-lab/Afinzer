@@ -52,51 +52,49 @@ export function safeTestCheckout(r){
 export function initBillingSandbox({authenticated,user}){
  const $=id=>document.getElementById(id);
  const key='afinzer_billing_test_'+user.id;
- const read=(store)=>{try{return store.getItem(key);}catch{return null;}};
- const stored=()=>storedBillingRecord(read(localStorage),read(sessionStorage));
- let record=stored()||{attempt:crypto.randomUUID(),id:null},ready=false,busy=false;
- const save=()=>{const v=JSON.stringify(record);try{localStorage.setItem(key,v);}catch{}try{sessionStorage.setItem(key,v);}catch{}};
+ const currentKey=key+'_anonymous_orders_v2';
+ const read=(k)=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}};
+ const getCurrent=()=>{const p=read(currentKey);return p&&recoveryRecord(p.attempt,p.id)&&typeof p.email==='string'?p:null;};
+ const old=read(key);
+ let current=getCurrent(),busy=false,ready=false;
+ if(current)$('billing-buyer-email').value=current.email;
+ const msg=s=>{$('billing-status').textContent=s;};
+ const save=p=>{localStorage.setItem(currentKey,JSON.stringify(p));current=p;};
  const call=(action,extra={})=>authenticated('/functions/v1/afinzer-pagamentos-teste',{method:'POST',body:JSON.stringify({action,...extra})});
- const experimentKey=key+'_anonymous_orders_v2';
- const sync=()=>{$('billing-buyer-create').disabled=busy||!ready;$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
- const clearCheckout=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
- const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clearCheckout();$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
- function display(r,attempt=record.attempt){
-   clearCheckout();
-   if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
+ const sync=()=>{$('billing-pay').disabled=busy;$('billing-check').disabled=busy||!current;$('billing-reset').disabled=busy||!current?.id;$('billing-diagnostic').disabled=busy;$('billing-recover').disabled=busy;$('billing-buyer-email').disabled=busy||!!current;};
+ const clear=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
+ const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clear();msg(orderErrorMessage(error));}finally{busy=false;sync();}};
+ async function verify(){if(ready)return true;const r=billingDiagnostic(await call('diagnostico'));ready=r.ready;if(!ready)msg(r.message);return ready;}
+ function display(r,p,{active=true}={}){
+   clear();
+   if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||'')||(p.id&&p.id!==r.id))throw Error('MP_RESPONSE_UNCONFIRMED');
    const url=safeTestCheckout(r);
-   record={attempt,id:r.id};save();
-   $('billing-reference').value='afinzer-sandbox-'+attempt;$('billing-order-id').value=r.id;
-   $('billing-status').textContent='Resultado simulado: '+r.state+'. Nenhum plano alterado.'+(r.state==='pendente'&&!url?' O Mercado Pago não retornou link de pagamento nesta consulta.':'');
-   if(url){const a=$('billing-checkout');a.href=url;a.hidden=false;$('billing-checkout-area').hidden=false;}
+   if(active)save({...p,id:r.id});
+   $('billing-reference').value='afinzer-sandbox-'+p.attempt;$('billing-order-id').value=r.id;
+   const states={pendente:'Aguardando pagamento fictício.',aprovado:'Pagamento fictício aprovado!',recusado:'Pagamento fictício recusado.',cancelado:'Pagamento fictício cancelado.',reembolsado:'Pagamento fictício reembolsado.'};
+   msg((active?'':'Pedido anterior: ')+(states[r.state]||'Estado não confirmado.')+' Nenhum plano alterado.');
+   if(active&&url){const a=$('billing-checkout');a.href=url;a.hidden=false;$('billing-checkout-area').hidden=false;}
  }
- async function consult(candidate){
-   clearCheckout();
-   const r=await call(candidate.id?'consultar':'recuperar',candidate);
-   if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Pedido não localizado para esta referência. Confira o ID ou a referência original; nenhum pedido foi criado.';return;}
-   display(r,candidate.attempt);
+ async function consult(p,active=true){
+   const r=await call(p.id?'consultar':'recuperar',{attempt:p.attempt,id:p.id});
+   if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){clear();msg('Pedido não localizado. Nenhuma nova cobrança foi criada pela consulta.');return;}
+   display(r,p,{active});
  }
- $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id){$('billing-status').textContent=result.message+' O pedido antigo foi preservado. Clique no novo teste anônimo para gerar o checkout correto.';}}}));
- $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;if(record.id){await consult(record);return;}save();display(await call('criar',{attempt:record.attempt}));}));
- $('billing-buyer-create').addEventListener('click',()=>void run(async()=>{
-   if(!ready)return;
-   const email=$('billing-buyer-email').value.trim().toLowerCase();
-   if(email.length>254||!/^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(email)){ $('billing-status').textContent=orderErrorMessage(new Error('MP_TEST_BUYER_INVALID'));return;}
-   let exp;
-   try{exp=JSON.parse(localStorage.getItem(experimentKey)||'null');}catch{}
-   if(exp&&exp.email!==email){$('billing-status').textContent='Já existe uma tentativa específica com outro comprador. Não criaremos uma duplicata.';return;}
-   if(!exp){if(!window.confirm('Criar um pedido separado de R$ 9,90 exclusivamente fictícios, usando o fluxo anônimo documentado? O pedido anterior será preservado.'))return;exp={attempt:crypto.randomUUID(),email,previous:stored()||record};localStorage.setItem(experimentKey,JSON.stringify(exp));}
-   if(!UUID.test(exp.attempt)||exp.email!==email)throw Error('Tentativa inválida');
-   clearCheckout();
-   if(exp.id){await consult({attempt:exp.attempt,id:exp.id});return;}
-   const r=await call('criar_anonimo',{attempt:exp.attempt,buyer:email});
-   if(r?.environment!=='test'||r?.premium_activated!==false||!TEST_ORDER.test(r.id||''))throw Error('Ambiente divergente');
-   exp.id=r.id;localStorage.setItem(experimentKey,JSON.stringify(exp));display(r,exp.attempt);
+ $('billing-pay').addEventListener('click',()=>void run(async()=>{
+   clear();msg('Verificando ambiente de teste…');if(!await verify())return;
+   current=getCurrent()||current;
+   if(current?.id){await consult(current);return;}
+   const email=current?.email||$('billing-buyer-email').value.trim().toLowerCase();
+   if(email.length>254||!/^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(email)){msg(orderErrorMessage(new Error('MP_TEST_BUYER_INVALID')));return;}
+   if(!current)save({attempt:crypto.randomUUID(),email});
+   msg('Preparando checkout fictício…');
+   display(await call('criar_anonimo',{attempt:current.attempt,buyer:current.email}),current);
  }));
- $('billing-check').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;await consult(record);}));
- $('billing-recover').addEventListener('click',()=>void run(async()=>{if(!ready)return;const candidate=recoveryRecord($('billing-reference').value,$('billing-order-id').value);if(!candidate){$('billing-status').textContent='Informe a referência de tentativa válida e, opcionalmente, o ID ORDTST.';return;}await consult(candidate);}));
- $('billing-reset').addEventListener('click',()=>{if(busy||!window.confirm('Iniciar outra tentativa fictícia? O pedido anterior continuará existindo.'))return;record={attempt:crypto.randomUUID(),id:null};save();clearCheckout();$('billing-reference').value='';$('billing-order-id').value='';$('billing-status').textContent='Nova tentativa preparada.';sync();});
- if(record.id){$('billing-reference').value='afinzer-sandbox-'+record.attempt;$('billing-order-id').value=record.id;}
- if(stored())save();
+ $('billing-check').addEventListener('click',()=>void run(async()=>{if(current&&await verify())await consult(current);}));
+ $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;if(await verify())msg('Ambiente de teste verificado.');}));
+ $('billing-recover').addEventListener('click',()=>void run(async()=>{const p=recoveryRecord($('billing-reference').value,$('billing-order-id').value);if(!p){msg('Informe a referência válida do pedido anterior.');return;}if(await verify())await consult(p,false);}));
+ $('billing-reset').addEventListener('click',()=>{if(busy||!current?.id||!window.confirm('Preparar uma nova simulação? O pedido anterior ficará registrado.'))return;try{localStorage.setItem(currentKey+'_previous',JSON.stringify(current));localStorage.removeItem(currentKey);current=null;clear();msg('Pronto para uma nova simulação.');sync();}catch{msg('Não foi possível preparar a nova tentativa.');}});
+ const initial=current||old;
+ if(initial&&recoveryRecord(initial.attempt,initial.id)){$('billing-reference').value='afinzer-sandbox-'+initial.attempt;$('billing-order-id').value=initial.id||'';}
  sync();
 }
