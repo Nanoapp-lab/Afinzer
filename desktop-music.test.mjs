@@ -1,1 +1,10 @@
 import assert from 'node:assert/strict';import {desktopMediaValid} from './music-web.mjs';const t={source:'vlc',title:'Teste',artist:'Artista',kind:'music'};assert.equal(desktopMediaValid(t),true);assert.equal(desktopMediaValid({...t,source:'spotify'}),false);assert.equal(desktopMediaValid({...t,title:'C:/secret.mp3'}),false);assert.equal(desktopMediaValid({...t,title:'https://example.com'}),false);assert.equal(desktopMediaValid(null),false);
+import {readFileSync} from 'node:fs';
+const native=readFileSync(new URL('./desktop/windows/Program.cs',import.meta.url),'utf8');
+const web=readFileSync(new URL('./music-web.mjs',import.meta.url),'utf8');
+assert.match(native,/manager\.GetSessions\(\)\.OrderByDescending/);
+assert.match(native,/foreach\(var session in sessions\)/);
+assert.match(native,/media,diagnostic/);
+assert.match(web,/bridge-timeout/);
+assert.match(web,/no-metadata/);
+assert.match(web,/servidor não aceitou a publicação/);
