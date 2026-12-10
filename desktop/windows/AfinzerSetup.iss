@@ -1,8 +1,11 @@
 [Setup]
 AppId=Afinzer.Desktop.Beta
 AppName=Afinzer
-AppVersion=0.1.0
-AppPublisher=Zetriv Technologies
+AppVersion=0.1.1
+SetupIconFile=Afinzer.ico
+LicenseFile=Termos-de-Uso.txt
+InfoBeforeFile=Privacidade-e-Seguranca.txt
+AppPublisher=Zetriv Technologies LTDA
 AppPublisherURL=https://afinzer.com.br
 DefaultDirName={localappdata}\Programs\Afinzer
 DefaultGroupName=Afinzer
@@ -21,11 +24,13 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Files]
 Source: "..\..\desktop-build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\desktop-prereq\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
+Source: "Termos-de-Uso.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Privacidade-e-Seguranca.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
-Name: "{group}\Afinzer"; Filename: "{app}\Afinzer.exe"
-Name: "{autodesktop}\Afinzer"; Filename: "{app}\Afinzer.exe"; Tasks: desktopicon
+Name: "{group}\Afinzer"; Filename: "{app}\Afinzer.exe"; IconFilename: "{app}\Afinzer.exe"
+Name: "{autodesktop}\Afinzer"; Filename: "{app}\Afinzer.exe"; IconFilename: "{app}\Afinzer.exe"; Tasks: desktopicon
 [Tasks]
-Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: unchecked
+Name: "desktopicon"; Description: "Criar atalho na área de trabalho"
 [Run]
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; Flags: waituntilterminated; Check: NeedsWebView2
 Filename: "{app}\Afinzer.exe"; Description: "Abrir Afinzer"; Flags: nowait postinstall skipifsilent

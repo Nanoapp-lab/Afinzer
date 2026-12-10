@@ -59,7 +59,7 @@ form.addEventListener('submit', async event => {
     if (name.length < 2 || name.length > 80) throw new Error('Informe um nome entre 2 e 80 caracteres.');
     if (password.length < 8) throw new Error('A senha deve ter pelo menos 8 caracteres.');
     if (password !== repeated) throw new Error('As senhas digitadas não são iguais.');
-    if (!byId('signup-consent').checked) throw new Error('É necessário aceitar as diretrizes da comunidade.');
+    if (!byId('signup-consent').checked) throw new Error('É necessário aceitar os Termos de Uso e as Diretrizes e ler o Aviso de Privacidade.');
 
     showStatus('Criando sua conta...');
     const response = await fetch(`${API_BASE}/auth/v1/signup`, {
