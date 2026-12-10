@@ -2,8 +2,8 @@ name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-desktop-windows]
-    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml']
+    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, main]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css']
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Generate and verify official icon
+        shell: pwsh
+        run: |
+          node --test *.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Web tests failed' }
+          node scripts/build-pwa.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed' }
+          node scripts/check-pwa-build.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Icon validation failed' }
+          Copy-Item dist/assets/afinzer-desktop.ico desktop/windows/afinzer-desktop.ico -Force
       - name: Compile desktop
         run: dotnet publish desktop/windows/Afinzer.csproj -c Release -r win-x64 --self-contained true -o desktop-build
       - name: Verify native safety rules
