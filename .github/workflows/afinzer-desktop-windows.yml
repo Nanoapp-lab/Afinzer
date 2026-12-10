@@ -1,9 +1,12 @@
 name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'legal-pages.test.mjs', 'installer-license.test.mjs', 'portal.js', 'aceite.html', '*-beta-2026-12-10-v1.html']
   push:
     branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, feature/licenca-instalacao-beta, main]
-    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs', 'installer-license.test.mjs', 'licenca-windows.html', 'privacidade.html']
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs', 'installer-license.test.mjs', 'licenca-windows.html', 'privacidade.html', 'legal-pages.test.mjs', 'portal.js', 'aceite.html', 'docs/aceite-termos-proposta.sql']
 permissions:
   contents: read
 jobs:
@@ -44,6 +47,12 @@ jobs:
           & $iscc desktop/windows/AfinzerSetup.iss
           if($LASTEXITCODE -ne 0 -or !(Test-Path desktop-installer/AfinzerSetup.exe)){throw "Installer build failed"}
           (Get-FileHash desktop-installer/AfinzerSetup.exe -Algorithm SHA256).Hash | Set-Content desktop-installer/SHA256.txt
+      - name: Verify silent installation cannot bypass license
+        shell: pwsh
+        run: |
+          $p = Start-Process ./desktop-installer/AfinzerSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -PassThru -Wait
+          if ($p.ExitCode -eq 0) { throw 'Silent install bypassed required acceptance' }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Afinzer\Afinzer.exe") { throw 'Application installed during rejected silent setup' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Afinzer-Desktop-Beta-Windows-x64
@@ -51,7 +60,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-beta:
-    if: github.ref == 'refs/heads/main'
+    # Do not publish the legal candidate until final documents and coordinated release are approved.
+    if: ${{ false }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
