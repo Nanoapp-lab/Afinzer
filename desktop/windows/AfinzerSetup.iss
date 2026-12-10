@@ -1,7 +1,7 @@
 [Setup]
 AppId=Afinzer.Desktop.Beta
 AppName=Afinzer
-AppVersion=0.1.2
+AppVersion=0.1.3
 AppPublisher=Zetriv Technologies LTDA
 AppPublisherURL=https://afinzer.com.br
 DefaultDirName={localappdata}\Programs\Afinzer
