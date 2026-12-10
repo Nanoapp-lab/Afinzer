@@ -16,3 +16,12 @@ import {orderErrorMessage} from './billing-sandbox.mjs';
 assert.match(orderErrorMessage(new Error('MP_APP_MISMATCH')),/N.º da aplicação/);
 assert.match(orderErrorMessage(new Error('MP_ORDER_HTTP_400')),/HTTP 400/);
 assert.doesNotMatch(orderErrorMessage(new Error('segredo-privado')),/segredo-privado/);
+
+import {safeTestCheckout} from './billing-sandbox.mjs';
+const pending={environment:'test',premium_activated:false,state:'pendente',id:'ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9',checkout:'https://www.mercadopago.com.br/checkout/v1/redirect?order_id=ORDTST01KS5AJ6HTK2HRQ3XJ3C2JCKP9'};
+assert.equal(safeTestCheckout(pending),pending.checkout);
+assert.equal(safeTestCheckout({...pending,state:'aprovado'}),null);
+assert.equal(safeTestCheckout({...pending,environment:'production'}),null);
+assert.equal(safeTestCheckout({...pending,checkout:null}),null);
+assert.throws(()=>safeTestCheckout({...pending,checkout:'https://example.invalid'}));
+assert.throws(()=>safeTestCheckout({...pending,checkout:pending.checkout.replace('order_id=','order_id=wrong')}));

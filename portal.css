@@ -79,3 +79,5 @@
 .portal-back{display:inline-block;color:#dfb2f4;text-decoration:underline;margin-bottom:28px}
 [hidden]{display:none!important}
 @media(max-width:760px){.portal-layout{padding-top:35px}.portal-card{padding:22px}.entry-choices{grid-template-columns:1fr}.entry-choice-card{min-height:270px;padding:25px}.portal-grid{grid-template-columns:1fr}.report-header{align-items:flex-start;flex-direction:column}.portal-table{display:block;overflow-x:auto}}
+
+.billing-checkout-area{margin:20px 0;padding:16px;border:1px solid #9e72c4;border-radius:12px;background:#30203e}.billing-checkout-button{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;background:#c78ef2;color:#1a0d2b!important;line-height:1.4}.billing-checkout-button:hover,.billing-checkout-button:focus-visible{background:#e0b9ff;color:#1a0d2b!important}.billing-checkout-area p{margin:8px 0 12px}
