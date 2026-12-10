@@ -1,8 +1,8 @@
 [Setup]
 AppId=Afinzer.Desktop.Beta
 AppName=Afinzer
-AppVersion=0.1.0
-AppPublisher=Zetriv Technologies
+AppVersion=0.1.1
+AppPublisher=Zetriv Technologies LTDA
 AppPublisherURL=https://afinzer.com.br
 DefaultDirName={localappdata}\Programs\Afinzer
 DefaultGroupName=Afinzer
@@ -14,6 +14,7 @@ OutputBaseFilename=AfinzerSetup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=afinzer-desktop.ico
 UninstallDisplayIcon={app}\Afinzer.exe
 CloseApplications=yes
 [Languages]
@@ -22,8 +23,8 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 Source: "..\..\desktop-build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\desktop-prereq\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
 [Icons]
-Name: "{group}\Afinzer"; Filename: "{app}\Afinzer.exe"
-Name: "{autodesktop}\Afinzer"; Filename: "{app}\Afinzer.exe"; Tasks: desktopicon
+Name: "{group}\Afinzer"; Filename: "{app}\Afinzer.exe"; IconFilename: "{app}\Afinzer.exe"
+Name: "{autodesktop}\Afinzer"; Filename: "{app}\Afinzer.exe"; IconFilename: "{app}\Afinzer.exe"; Tasks: desktopicon
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: unchecked
 [Run]
