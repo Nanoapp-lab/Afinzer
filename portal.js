@@ -84,7 +84,7 @@ async function isAdmin() {
   });
   return allowed === true;
 }
-async function signOut() {
+async function signOut(closeAfter = false) {
   const token = await getToken();
   if(token && sessionStorage.getItem('afinzer_spotify_session')){try{const {stopSpotifyBeforeLogout}=await import('./spotify-web.mjs');await stopSpotifyBeforeLogout({authenticated});}catch{/* expiração no servidor */}}
   if(token){try{const {stopMusicBeforeLogout}=await import('./music-web.mjs');await stopMusicBeforeLogout({authenticated});}catch{}}
@@ -93,7 +93,11 @@ async function signOut() {
     catch { /* The local session is cleared even if the network fails. */ }
   }
   clearSession();
-  location.replace('entrar.html');
+  if(closeAfter === true){
+    try{window.chrome?.webview?.postMessage({type:'afinzer-legal-decline'});}catch{}
+    try{window.close();}catch{}
+  }
+  location.replace(closeAfter === true ? 'entrar.html?termos=recusados' : 'entrar.html');
 }
 function attachLogout() {
   element('logout')?.addEventListener('click', signOut);
@@ -104,6 +108,7 @@ async function redirectToLogin() {
 }
 
 async function initLogin() {
+  if (new URLSearchParams(location.search).get('termos') === 'recusados') setMessage('Acesso encerrado: os termos não foram aceitos.',true);
   if (new URLSearchParams(location.search).get('senha') === 'alterada') {
     setMessage('Sua senha foi alterada. Entre com a nova senha.');
     history.replaceState(null, '', location.pathname);
@@ -226,7 +231,7 @@ async function legalStatus() {
 async function initLegalAccept() {
   const status=element('legal-feedback'), submit=element('legal-submit'), check=element('legal-consent');
   let ready=false;
-  element('legal-decline').addEventListener('click',signOut);
+  element('legal-decline').addEventListener('click',()=>signOut(true));
   check.addEventListener('change',()=>{submit.disabled=!(ready&&check.checked);});
   element('legal-accept-form').addEventListener('submit',async event=>{
     event.preventDefault();
@@ -243,7 +248,7 @@ async function initLegalAccept() {
     const user=await currentUser();
     if(!user?.id)return redirectToLogin();
     const result=await legalStatus();
-    if(result?.versao!==LEGAL_VERSION)throw Error('Versão divergente');
+    if(result?.versao!==LEGAL_VERSION||result?.ativo!==true)throw Error('Versão indisponível');
     if(result.aceito===true)return location.replace('app.html');
     ready=true;submit.disabled=!check.checked;
     status.textContent='Leia os documentos e confirme para continuar.';
