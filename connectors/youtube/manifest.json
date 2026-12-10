@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "Afinzer Music - diagnóstico YouTube",
-  "version": "0.1.0",
-  "description": "Mostra localmente o título do vídeo ou música em reprodução na aba selecionada.",
+  "name": "Afinzer Music - YouTube",
+  "version": "0.2.0",
+  "description": "Compartilhe voluntariamente a mídia atual de uma aba YouTube com o Afinzer.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
+  "host_permissions": [
+    "https://bzjwgvnyfunlwxfzbbbc.supabase.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html"
   }

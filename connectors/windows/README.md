@@ -1,10 +1,9 @@
-# Afinzer Music — piloto de captura local
+# Afinzer Music — piloto de compartilhamento
 
-- Windows: execute AfinzerMusic.exe do artefato Windows x64 após a compilação. Selecione VLC ou Windows Media Player. Para VLC, uma instância separada é aberta com interface HTTP restrita a 127.0.0.1, porta aleatória e senha aleatória temporária. Abra a faixa nela. Encerre com Ctrl+C; feche a janela de teste se ela permanecer aberta.
-- Windows Media Player: requer que o player exponha a sessão de mídia do Windows; apenas identificadores de players Microsoft conhecidos são aceitos.
-- YouTube: extensão de diagnóstico para Chrome/Edge, carregada em modo desenvolvedor a partir de connectors/youtube. Clique na extensão na aba do YouTube/YouTube Music e em Ver mídia atual. Não lê outras abas, não faz requisições de rede. Para vídeos comuns, artista representa o canal quando disponível.
-- Não envia dados ao Afinzer, não grava histórico e não usa Spotify. Não existe compartilhamento no perfil nesta etapa. Compatibilidade e compilação reais ainda precisam ser verificadas.
-- Não instalar como administrador, não abrir firewall, não desligar proteções. O binário experimental não é assinado.
-- Próxima etapa: publicação opt-in com código de pareamento exclusivo, validade curta, limpeza ao pausar, acesso restrito à conta e bloqueios. Não usar dados de Spotify por rota alternativa.
+No Afinzer: Perfil → Afinzer Music → escolha VLC, Media Player ou YouTube → autorize → gere e copie o código. O código é uma permissão temporária de publicar somente a mídia atual; não é senha da conta. Não envie a terceiros. A página precisa continuar aberta, e o pareamento dura no máximo duas horas.
 
-Fontes: https://learn.microsoft.com/uwp/api/windows.media.control.globalsystemmediatransportcontrolssession ; https://github.com/videolan/vlc/blob/master/share/lua/http/requests/status.json
+Windows: baixe o artefato Windows x64 da compilação correspondente a esta branch, extraia todos os arquivos e execute AfinzerMusic.exe (experimental, não assinado). Escolha a origem e cole o código. VLC abre uma instância separada em loopback com porta e senha aleatórias; abra a mídia nela. Encerre com Ctrl+C. Sem firewall, sem privilégios administrativos, sem arquivos ou áudio enviados. Media Player depende da API de mídia do Windows.
+
+YouTube / YouTube Music: carregue a pasta connectors/youtube em Chrome ou Edge, em modo desenvolvedor, somente após revisar a origem. Abra uma aba normal de YouTube, clique na extensão, cole o código e confirme. A extensão só lê a aba escolhida, não outras abas ou histórico. Ao recarregar a aba, autorize novamente. Vídeos comuns mostram o canal quando disponível. Não captura anúncios intencionalmente.
+
+A publicação só fica visível a adultos autenticados, expira em 40 segundos sem atualização, respeita bloqueios e oculto. O servidor mantém um registro por conta; a mídia anterior é sobrescrita e dados expirados são limpos na renovação ou próximo pareamento. A sessão de conta nunca sai do site. Não altera o Spotify oficial, pagamentos, planos ou preços. Não é garantia de compatibilidade com todos os players. Antes de ativar para usuários, aplicar e verificar a migração docs/afinzer-music-pilot.sql e realizar testes reais em Windows/Chrome com duas contas consentindo.
