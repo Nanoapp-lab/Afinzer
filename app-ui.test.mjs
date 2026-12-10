@@ -155,6 +155,11 @@ const api = {
       deletedMessages.push(['blind', id]); return true;
     }
     if (path.includes('/rpc/cegas_enviar')) { blindChatSent = JSON.parse(opts.body).p_conteudo; return true; }
+    if (path.includes('/rpc/afinzer_denunciar_mensagem')) {
+      const args = JSON.parse(opts.body);
+      assert.deepEqual(args, { p_mensagem_id: 'mensagem-outro', p_motivo: 'Palavrão / ofensa', p_detalhes: '' });
+      return { enviada: true, duplicada: false };
+    }
     if (path.includes('/rpc/afinzer_presenca_sala')) {
       const args = JSON.parse(opts.body);
       assert.equal(typeof args.p_visita, 'string');
@@ -173,7 +178,7 @@ const api = {
     if (path.includes('/mensagens?select=')) return deletedMessages.some(value => value[0] === 'room-message') ? [] : [{
       id: 'mensagem-exemplo', id_remetente: uid, nome_remetente: 'Pessoa Teste',
       conteudo: 'Mensagem de exemplo no chat', created_at: new Date(2026, 10, 25, 23, 7).toISOString()
-    }];
+    }, { id: 'mensagem-outro', id_remetente: 'outra-pessoa', nome_remetente: 'Outro', conteudo: 'Mensagem de outra pessoa', created_at: new Date(2026, 10, 25, 23, 6).toISOString() }];
     if (path === '/rest/v1/mensagens' && opts.method === 'POST') {
       sentMessages.push(JSON.parse(opts.body));
       return [];
@@ -461,6 +466,16 @@ await flush();
 assert.equal($('chat-input').disabled, false, 'O campo de texto está liberado após entrar na sala');
 const globalHeader = find($('chat-messages'), node => node.className === 'message-heading');
 assert.ok(globalHeader?.children.some(node => node.tag === 'time' && node.textContent.includes('25/11/2026')), 'Chat Global e salas exibem data completa de cada mensagem');
+const otherActions = find($('chat-messages'), node => node.className === 'chat-message-actions-button');
+assert.ok(otherActions, 'Mensagem alheia oferece opções de segurança');
+otherActions.fire('click');
+assert.equal($('chat-message-actions').open, true);
+$('chat-report-open').fire('click');
+$('chat-report-reason').value = 'Palavrão / ofensa';
+await $('chat-report-form').fire('submit'); await flush();
+assert.match($('chat-safety-feedback').textContent, /Denúncia enviada/);
+$('chat-hide-message').fire('click'); await flush();
+assert.equal(find($('chat-messages'), node => node.textContent === 'Mensagem de outra pessoa'), null, 'Ocultar afeta somente visualização local');
 const ownChatDelete = find($('chat-messages'), node => node.tag === 'button' && /Apagar/.test(node.textContent));
 assert.ok(ownChatDelete, 'Mensagem própria em sala tem opção de exclusão');
 await ownChatDelete.fire('click'); await flush();

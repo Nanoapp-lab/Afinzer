@@ -327,6 +327,20 @@
           <p id="chat-keyboard-hint" class="chat-keyboard-hint">Enter envia a mensagem · Shift+Enter pula uma linha</p>
         </section>
 
+        <dialog id="chat-message-actions" class="name-color-dialog chat-safety-dialog" aria-labelledby="chat-safety-title">
+          <div class="picker-heading"><h2 id="chat-safety-title">Opções da mensagem</h2><button type="button" id="chat-safety-close" class="quiet-button">Fechar</button></div>
+          <p id="chat-safety-author"></p><blockquote id="chat-safety-text"></blockquote>
+          <div class="chat-safety-buttons"><button type="button" id="chat-report-open" class="outline-action">⚑ Denunciar mensagem</button><button type="button" id="chat-block-author" class="outline-action">Bloquear usuário</button><button type="button" id="chat-hide-message" class="outline-action">Ocultar mensagem</button></div>
+          <form id="chat-report-form" hidden>
+            <label for="chat-report-reason">Motivo da denúncia</label>
+            <select id="chat-report-reason" required><option value="">Selecione um motivo</option><option>Palavrão / ofensa</option><option>Assédio</option><option>Ameaça</option><option>Discriminação</option><option>Conteúdo sexual inadequado</option><option>Spam</option><option>Outro motivo</option></select>
+            <label for="chat-report-details">Detalhes (opcional; obrigatório em Outro motivo)</label>
+            <textarea id="chat-report-details" maxlength="500" rows="3"></textarea>
+            <p>A equipe de moderação receberá a mensagem original. Sua identidade não será revelada ao denunciado. Uma denúncia não gera punição automática.</p>
+            <button type="submit" id="chat-report-submit" class="primary-action">Enviar denúncia</button>
+          </form>
+          <p id="chat-safety-feedback" role="status" aria-live="polite"></p>
+        </dialog>
         <dialog id="name-color-dialog" class="name-color-dialog" aria-labelledby="name-color-title">
           <div class="picker-heading"><div><p class="overline">PERSONALIZE SEU NOME</p><h2 id="name-color-title">🎨 Escolha sua cor</h2></div><button type="button" id="name-color-close" class="quiet-button">Fechar</button></div>
           <p id="name-color-description">Personalize seu nome com as opções Premium. A cor salva aparecerá no site e no aplicativo.</p>

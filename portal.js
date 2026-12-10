@@ -426,6 +426,12 @@ function renderReport(item) {
   card.append(top);
   card.append(make('p', 'moderation-label', 'Motivo e descrição enviados pelo denunciante'));
   card.append(make('p', 'moderation-reason', item.motivo || 'Motivo não informado'));
+  if (item.chatEvidence) {
+    const evidence = item.chatEvidence;
+    card.append(make('h4', null, 'Evidência original da mensagem'), make('p', 'portal-subtle', `Sala: ${evidence.sala_id} · ${formatDate(evidence.mensagem_criada_em)}`), make('p', 'moderation-reason', evidence.texto));
+  } else if (item.source === 'geral' && item.motivo?.startsWith('Chat · ')) {
+    card.append(make('p', 'portal-subtle', 'Evidência indisponível nesta consulta. Atualize antes de decidir.'));
+  }
   card.append(make('div', 'report-meta', `Registrada: ${formatDate(item.date)} · Caso ${shortened(item.id)}`));
   card.append(profileElement(item.denunciado, 'Pessoa denunciada'));
   card.append(profileElement(item.denunciante, 'Pessoa que denunciou'));
@@ -519,6 +525,11 @@ async function loadReports() {
       ...general.map(r => ({ ...r, source: 'geral', date: r.created_at, denunciante: r.denunciante_id, denunciado: r.denunciado_id })),
       ...blind.map(r => ({ ...r, source: 'cegas', date: r.criado_em }))
     ].sort((a, b) => new Date(b.date) - new Date(a.date));
+    try {
+      const evidence = await authenticated('/rest/v1/afinzer_evidencias_denuncias_chat?select=denuncia_id,mensagem_id,sala_id,texto,mensagem_criada_em&order=registrado_em.desc&limit=100');
+      const byCase = new Map(evidence.map(row => [row.denuncia_id, row]));
+      for (const record of records) if (record.source === 'geral') record.chatEvidence = byCase.get(record.id);
+    } catch { /* A fila permanece disponível se a consulta de evidências falhar. */ }
     const ids = [...new Set(records.flatMap(r => [r.denunciante, r.denunciado]).filter(Boolean))];
     const extraRequests = [
       ids.length ? authenticated(`/rest/v1/usuarios?select=id,nome,foto_url,cidade_atual&id=in.(${ids.map(encodeURIComponent).join(',')})`) : Promise.resolve([]),

@@ -1003,6 +1003,7 @@ async function leaveChat() {
   const chat = activeChat;
   if (!chat) return leavingChat;
   activeChat = null;
+  if (selectedRoomMessage?.chat === chat) { $('chat-message-actions').close(); selectedRoomMessage = null; }
   resetRoomRoster('Conversa encerrada.');
   clearInterval(chatPoll);
   clearInterval(chatHeartbeat);
@@ -1017,6 +1018,74 @@ async function leaveChat() {
   }
 }
 
+let selectedRoomMessage = null;
+const hiddenRoomMessages = new Set();
+const blockedRoomAuthors = new Set();
+function openMessageActions(message, chat) {
+  if (activeChat !== chat || message.id_remetente === api.user.id || !message.id) return;
+  selectedRoomMessage = { message, chat };
+  $('chat-safety-author').textContent = message.nome_remetente || 'Pessoa no Afinzer';
+  $('chat-safety-text').textContent = message.conteudo || '';
+  $('chat-report-form').hidden = true;
+  $('chat-report-reason').value = '';
+  $('chat-report-details').value = '';
+  $('chat-safety-feedback').textContent = '';
+  $('chat-report-submit').disabled = false;
+  $('chat-block-author').disabled = false;
+  $('chat-message-actions').showModal();
+}
+async function submitMessageReport(event) {
+  event.preventDefault();
+  const selected = selectedRoomMessage;
+  if (!selected || activeChat !== selected.chat || $('chat-report-submit').disabled) return;
+  const reason = $('chat-report-reason').value;
+  const details = $('chat-report-details').value.trim();
+  if (!reason || (reason === 'Outro motivo' && details.length < 3)) {
+    $('chat-safety-feedback').textContent = 'Escolha o motivo e descreva o ocorrido quando necessário.';
+    return;
+  }
+  $('chat-report-submit').disabled = true;
+  try {
+    const result = await rpc('afinzer_denunciar_mensagem', { p_mensagem_id: selected.message.id, p_motivo: reason, p_detalhes: details });
+    if (result?.enviada !== true) throw new Error('Denúncia não confirmada');
+    if (selectedRoomMessage !== selected) return;
+    $('chat-report-form').hidden = true;
+    $('chat-safety-feedback').textContent = result.duplicada ? 'Esta mensagem já foi denunciada por você.' : 'Denúncia enviada para análise da moderação.';
+  } catch {
+    if (selectedRoomMessage === selected) $('chat-safety-feedback').textContent = 'Não foi possível confirmar a denúncia. A mensagem pode ter sido removida ou sua sessão encerrada.';
+  } finally {
+    if (selectedRoomMessage === selected) $('chat-report-submit').disabled = false;
+  }
+}
+async function blockRoomAuthor() {
+  const selected = selectedRoomMessage;
+  if (!selected || activeChat !== selected.chat || $('chat-block-author').disabled) return;
+  const id = selected.message.id_remetente;
+  if (!window.confirm('Bloquear esta pessoa? As mensagens dela deixarão de aparecer para você.')) return;
+  $('chat-block-author').disabled = true;
+  try {
+    await api.authenticated('/rest/v1/bloqueios_usuario?on_conflict=bloqueador_id,bloqueado_id', {
+      method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify({ bloqueador_id: api.user.id, bloqueado_id: id })
+    });
+    const rows = await api.authenticated(`/rest/v1/bloqueios_usuario?select=bloqueado_id&bloqueador_id=eq.${encodeURIComponent(api.user.id)}&bloqueado_id=eq.${encodeURIComponent(id)}`);
+    if (!Array.isArray(rows) || !rows.some(row => row.bloqueado_id === id)) throw new Error('Bloqueio não confirmado');
+    blockedRoomAuthors.add(id);
+    if (selectedRoomMessage === selected) {
+      $('chat-message-actions').close();
+      selectedRoomMessage = null;
+      friendly('Usuário bloqueado.', false, 'chat-feedback');
+    }
+    if (activeChat === selected.chat) {
+      await loadMessages();
+      void updateRoomRoster(selected.chat);
+    }
+  } catch {
+    if (selectedRoomMessage === selected) $('chat-safety-feedback').textContent = 'Não foi possível confirmar o bloqueio. Tente novamente.';
+  } finally {
+    if (selectedRoomMessage === selected) $('chat-block-author').disabled = false;
+  }
+}
 async function loadMessages() {
   const chat = activeChat;
   if (!chat?.ready || chatFetching) return;
@@ -1031,6 +1100,7 @@ async function loadMessages() {
     const wasNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 130;
     const elements = [];
     for (const message of (Array.isArray(records) ? records.slice().reverse() : [])) {
+      if (hiddenRoomMessages.has(message.id) || blockedRoomAuthors.has(message.id_remetente)) continue;
       const mine = message.id_remetente === api.user.id;
       const bubble = make('article', mine ? 'chat-bubble mine' : 'chat-bubble');
       const author = make('div', 'message-meta', mine ? 'Você' : (message.nome_remetente || 'Pessoa no Afinzer'));
@@ -1063,6 +1133,12 @@ async function loadMessages() {
           }
         });
         heading.append(remove);
+      } else if (message.id && message.id_remetente) {
+        const actions = make('button', 'chat-message-actions-button', '⋯');
+        actions.type = 'button';
+        actions.setAttribute('aria-label', 'Opções da mensagem: denunciar, bloquear ou ocultar');
+        actions.addEventListener('click', () => openMessageActions(message, chat));
+        heading.append(actions);
       }
       bubble.append(heading);
       const content = make('p', 'message-text', message.conteudo || '');
@@ -1234,6 +1310,19 @@ export async function initWebApp(context) {
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
   $('create-room-type').addEventListener('change', configureRoomType);
   $('create-room-form').addEventListener('submit', createRoom);
+  $('chat-safety-close').addEventListener('click', () => { $('chat-message-actions').close(); selectedRoomMessage = null; });
+  $('chat-report-open').addEventListener('click', () => { $('chat-report-form').hidden = false; });
+  $('chat-report-form').addEventListener('submit', submitMessageReport);
+  $('chat-block-author').addEventListener('click', blockRoomAuthor);
+  $('chat-hide-message').addEventListener('click', () => {
+    const selected = selectedRoomMessage;
+    if (!selected || activeChat !== selected.chat) return;
+    hiddenRoomMessages.add(selected.message.id);
+    $('chat-message-actions').close();
+    selectedRoomMessage = null;
+    friendly('Mensagem ocultada só para você nesta sessão.', false, 'chat-feedback');
+    void loadMessages();
+  });
   $('chat-back').addEventListener('click', () => showView(activeChat?.origin || lastChatOrigin));
   $('chat-name-color').addEventListener('click', () => openNameColorPicker('name'));
   $('chat-text-color').addEventListener('click', () => openNameColorPicker('text'));
