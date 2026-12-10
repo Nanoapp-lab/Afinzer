@@ -63,6 +63,7 @@ const uid = 'usuario-teste';
 let color = '#FF80AB';
 let textColor = '#FFFFFF';
 let premiumActive = true;
+let liveOther=false;
 let originalPremium = true;
 let testMode = 'real';
 let testAuthorized = true;
@@ -164,7 +165,7 @@ const api = {
       const args = JSON.parse(opts.body);
       assert.equal(typeof args.p_visita, 'string');
       assert.ok(['ping','sair'].includes(args.p_acao));
-      return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }];
+      return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }, ...(liveOther?[{id:'outra-pessoa',nome:'Outro',estado:'Online'}]:[])];
     }
     if (path.includes('/rpc/tempo_assunto_compartilhado')) {
       timeActions.push(JSON.parse(opts.body));
@@ -222,6 +223,7 @@ const api = {
       return [{ usuario_id: uid, cor_texto: textColor }, { usuario_id: 'beatriz-teste', cor_texto: '#00D9FF' }];
     }
     if (path.includes('/rpc/moderacao_minha_restricao')) return { restrita: false };
+    if (path.includes('/perfis_app?')&&path.includes('id=eq.outra-pessoa')) return [{id:'outra-pessoa',nome:'Outro',mensagem_dia:'Olá'}];
     if (path.includes('/perfis_app?')) return [{ id: 'beatriz-teste', nome: 'Beatriz Almeida', cidade_atual: 'São Paulo - SP', idade_publica: 34,
       mensagem_dia: 'Gosto de conversar sobre ciência.', cor_nome: color, hobbies: ['Ciência'] }];
     return [];
@@ -466,6 +468,17 @@ await flush();
 assert.equal($('chat-input').disabled, false, 'O campo de texto está liberado após entrar na sala');
 const globalHeader = find($('chat-messages'), node => node.className === 'message-heading');
 assert.ok(globalHeader?.children.some(node => node.tag === 'time' && node.textContent.includes('25/11/2026')), 'Chat Global e salas exibem data completa de cada mensagem');
+const otherName=find($('chat-messages'),node=>node.tag==='button'&&node.textContent==='Outro');
+assert.ok(otherName,'Nome clicável');
+otherName.fire('click'); await flush();
+assert.match($('chat-feedback').textContent,/não está visível/);
+liveOther=true;
+otherName.fire('click'); await flush();
+assert.equal($('discovery-dialog').open,true);
+const privateAction=find($('discovery-details'),node=>node.textContent==='💬 Chamar para conversa privada');
+assert.ok(privateAction?.disabled,'Free não pode iniciar conversa privada');
+$('discovery-close').fire('click');
+liveOther=false;
 const otherActions = find($('chat-messages'), node => node.className === 'chat-message-actions-button');
 assert.ok(otherActions, 'Mensagem alheia oferece opções de segurança');
 otherActions.fire('click');
@@ -518,6 +531,7 @@ assert.equal($('chat-roster-count').textContent, '1');
 const rosterName = find($('chat-roster-list'), node => node.className === 'roster-name');
 assert.equal(rosterName.textContent, 'Pessoa Teste (você)');
 assert.equal(rosterName.style.color, '#FF80AB');
+
 const realNow = Date.now;
 Date.now = () => new Date(inFourteenMinutes).getTime() + 1000;
 const messagesBeforeExpiry = sentMessages.length;

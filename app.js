@@ -818,6 +818,37 @@ function resetRoomRoster(message = 'Conferindo presença…') {
   $('chat-roster-count').textContent = '—';
   $('chat-roster-status').textContent = message;
 }
+let openingRoomProfile=false;
+async function openRoomParticipant(id) {
+  const chat=activeChat;
+  if(!chat?.ready||!discoveries||!id||id===api.user.id||openingRoomProfile)return;
+  openingRoomProfile=true;
+  const verify=async()=>{
+    if(activeChat!==chat||!chat.ready||blockedRoomAuthors.has(id))return null;
+    const rows=await rpc('afinzer_presenca_sala',{p_sala_id:chat.id,p_visita:chat.presenceVisit,p_acao:'ping'});
+    return activeChat===chat&&chat.ready&&Array.isArray(rows)?rows.find(p=>p.id===id)||null:null;
+  };
+  try {
+    const person=await verify();
+    if(!person){if(activeChat===chat)friendly('Este participante não está visível na sala agora. Pode estar off-line ou não ter mais conta disponível.',true,'chat-feedback');return;}
+    await discoveries.openRoomProfile(id,{
+      status:person.estado,
+      stillAllowed:()=>activeChat===chat&&chat.ready&&!blockedRoomAuthors.has(id),
+      verify,
+      origin:chat.origin||'salas',
+      feedback:(text)=>{if(activeChat===chat)friendly(text,true,'chat-feedback');}
+    });
+  }catch{if(activeChat===chat)friendly('Não foi possível conferir o perfil agora. Tente novamente.',true,'chat-feedback');}
+  finally{openingRoomProfile=false;}
+}
+function roomPersonLink(id,label,cls) {
+  const node=make('button',cls,label);
+  node.type='button';
+  node.classList.add('room-person-link');
+  node.setAttribute('aria-label','Ver perfil de '+label);
+  node.addEventListener('click',()=>void openRoomParticipant(id));
+  return node;
+}
 function renderRoomRoster(rows, music = new Map()) {
   const nodes = [];
   for (const person of rows) {
@@ -829,7 +860,7 @@ function renderRoomRoster(rows, music = new Map()) {
     dot.dataset.state = status;
     dot.setAttribute('aria-hidden', 'true');
     const info = make('div', 'roster-person-info');
-    const name = make('strong', 'roster-name', person.nome + (person.id === api.user.id ? ' (você)' : ''));
+    const name = person.id===api.user.id?make('strong','roster-name',person.nome+' (você)'):roomPersonLink(person.id,person.nome,'roster-name');
     const color = validColor(person.cor_nome);
     if (color) name.style.color = color;
     info.append(name, make('small', 'roster-person-status', status));
@@ -1102,7 +1133,7 @@ async function loadMessages() {
       if (hiddenRoomMessages.has(message.id) || blockedRoomAuthors.has(message.id_remetente)) continue;
       const mine = message.id_remetente === api.user.id;
       const bubble = make('article', mine ? 'chat-bubble mine' : 'chat-bubble');
-      const author = make('div', 'message-meta', mine ? 'Você' : (message.nome_remetente || 'Pessoa no Afinzer'));
+      const author = mine||!message.id_remetente?make('div','message-meta',mine?'Você':(message.nome_remetente||'Pessoa no Afinzer')):roomPersonLink(message.id_remetente,message.nome_remetente||'Pessoa no Afinzer','message-meta');
       const authorColor = nameColors.get(message.id_remetente);
       if (authorColor) author.style.color = authorColor;
       const heading = make('div', 'message-heading');

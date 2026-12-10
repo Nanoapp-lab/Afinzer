@@ -456,7 +456,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     group.append(list);
     parent.append(group);
   }
-  function showProfile(id) {
+  function showProfile(id, roomContext = null) {
     const person = byId.get(id) || receiving?.pessoas?.find(row => row.id === id);
     if (!person) return friendly('Este perfil não está disponível agora.', true);
     currentProfile = id;
@@ -545,8 +545,24 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     introduction.append(make('p', 'discovery-kicker', 'SOBRE ESTA PESSOA'));
     introduction.append(make('h3', 'discovery-person-name', `${name(person)}${age(person)}`));
     introduction.append(make('p', 'discovery-person-city', `⌖ ${person.cidade_atual || 'Cidade não informada'}`));
-    introduction.append(presenceBadge(id));
+    introduction.append(roomContext?make('span','presence-pill online','● '+(['Online','Ocupado','Ausente','Não perturbe'].includes(roomContext.status)?roomContext.status:'Na sala')):presenceBadge(id));
     content.append(introduction);
+    if(roomContext){
+      const action=make('button','primary-action room-profile-chat','💬 Chamar para conversa privada');action.type='button';
+      action.disabled=!premium||isPreview();
+      const feedback=make('p','muted-note',action.disabled?'Conversa privada é exclusiva do Premium.':'');feedback.setAttribute('role','status');
+      action.addEventListener('click',async()=>{
+        if(action.disabled||!roomContext.stillAllowed())return;
+        action.disabled=true;
+        try{
+          if(!await roomContext.verify()||!roomContext.stillAllowed()){feedback.textContent='Participante indisponível na sala.';return;}
+          $('discovery-dialog').close();
+          await onDirectChat?.({id,nome:name(person),origin:roomContext.origin});
+        }catch{feedback.textContent='Não foi possível abrir a conversa privada.';}
+        finally{action.disabled=!premium||isPreview();}
+      });
+      content.append(action,feedback);
+    }
 
     const about = make('section', 'discovery-about');
     about.append(make('h3', 'discovery-section-title', '✨ Sobre mim'));
@@ -746,7 +762,20 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
   $('discovery-close').addEventListener('click', () => $('discovery-dialog').close());
   $('discovery-block').addEventListener('click', () => void blockProfile());
   $('discovery-report').addEventListener('click', () => void reportProfile());
-  return { openDeck, openConnections, refreshPreview() {
+  async function openRoomProfile(id,context) {
+    if(!id||id===uid||!context.stillAllowed())return;
+    // Query the authorized public projection by exact ID; never bypass it or rely on Deck pagination.
+    const [rows,blocks]=await Promise.all([
+      api.authenticated(`/rest/v1/perfis_app?select=${PROFILE_SELECT}&id=eq.${encodeURIComponent(id)}&limit=1`),
+      api.authenticated(`/rest/v1/bloqueios_usuario?select=bloqueado_id&bloqueador_id=eq.${encodeURIComponent(uid)}&bloqueado_id=eq.${encodeURIComponent(id)}`)
+    ]);
+    if(!context.stillAllowed())return;
+    const person=Array.isArray(rows)?rows.find(p=>p.id===id):null;
+    if(!person||!Array.isArray(blocks)||blocks.some(b=>b.bloqueado_id===id)){context.feedback('Perfil indisponível.');return;}
+    byId.set(id,person);
+    showProfile(id,context);
+  }
+  return { openDeck, openConnections, openRoomProfile, refreshPreview() {
     if (deckReady) renderDeck();
     if (receiving) renderConnections();
     if (currentProfile && $('discovery-dialog').open) showProfile(currentProfile);
