@@ -2,8 +2,8 @@ name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, main]
-    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css']
+    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, main]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs']
 permissions:
   contents: read
 jobs:
@@ -50,3 +50,32 @@ jobs:
           path: desktop-installer/
           if-no-files-found: error
           retention-days: 14
+  publish-beta:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: afinzer-desktop-beta-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Afinzer-Desktop-Beta-Windows-x64
+          path: package
+      - name: Verify and publish versioned beta installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(tr -d '\r\n ' < package/SHA256.txt | tr '[:upper:]' '[:lower:]')
+          actual=$(sha256sum package/AfinzerSetup.exe | cut -d' ' -f1)
+          test "$actual" = "$expected"
+          if gh release view desktop-v0.1.2 >/dev/null 2>&1; then
+            echo 'Release version already exists. Do not replace a published binary.'
+            exit 0
+          fi
+          gh release create desktop-v0.1.2 package/AfinzerSetup.exe package/SHA256.txt --target "$GITHUB_SHA" --prerelease --title "Afinzer Desktop 0.1.2 Beta" --notes "Beta Windows x64, sem assinatura digital propria. Compartilhamento musical opcional e somente leitura; VLC e Media Player dependem do Windows. Teste real de instalacao e reproducao ainda necessario."
