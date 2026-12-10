@@ -11,3 +11,8 @@ for(const size of [180,192,512]){
  assert.equal(b.readUInt32BE(16),size);assert.equal(b.readUInt32BE(20),size);assert.ok(b.length>300);
 }
 console.log('PWA: manifest, rotas existentes e dimensões dos ícones verificados.');
+
+const ico=await readFile(resolve(out,'assets','afinzer-desktop.ico'));
+assert.equal(ico.readUInt16LE(0),0);assert.equal(ico.readUInt16LE(2),1);assert.equal(ico.readUInt16LE(4),7);
+for(let i=0;i<7;i++){const p=6+16*i,n=[16,24,32,48,64,128,256][i],start=ico.readUInt32LE(p+12),length=ico.readUInt32LE(p+8);assert.equal(ico[p]||256,n);assert.equal(ico[p+1]||256,n);assert.ok(start>=118&&start+length<=ico.length);assert.deepEqual([...ico.subarray(start,start+8)],[137,80,78,71,13,10,26,10]);assert.equal(ico.readUInt32BE(start+16),n);assert.equal(ico.readUInt32BE(start+20),n);}
+console.log('ICO Windows: sete tamanhos validados.');
