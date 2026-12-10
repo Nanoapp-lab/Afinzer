@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('./app.html', import.meta.url), 'utf8');
 const style = readFileSync(new URL('./app.css', import.meta.url), 'utf8');
-const pages = ['deck', 'conexoes', 'conversas', 'comunidade', 'responde', 'salas', 'perfil'];
+const pages = ['deck', 'conexoes', 'conversas', 'mundial', 'comunidade', 'responde', 'salas', 'perfil'];
 
 for (const view of pages) {
   const icon = readFileSync(new URL(`./assets/nav-${view}.svg`, import.meta.url), 'utf8');
@@ -12,8 +12,12 @@ for (const view of pages) {
   assert.doesNotMatch(icon, /<script|onload=|foreignObject/i, `O ícone ${view} não deve executar scripts.`);
   assert.match(html, new RegExp(`data-view="${view}"[^\n]*src="assets/nav-${view}\\.svg"`), `O menu deve usar o ícone ${view}.`);
 }
-assert.equal((html.match(/class="nav-item"/g) || []).length, 7);
+assert.equal((html.match(/class="nav-item"/g) || []).length, 8);
 assert.match(html, /data-panel="responde"/);
+assert.match(html, /data-panel="mundial"/);
+assert.doesNotMatch(html, /id="rooms-global"/);
+assert.equal((html.match(/id="open-global"/g)||[]).length,1);
+assert.doesNotMatch(html,/class="header-profile"/);
 assert.match(html, /id="community-question-form"/);
 assert.match(style, /\.nav-icon-wrap img\{/);
-console.log('OK: 7 ícones exclusivos em SVG e seção Afinzer Responde integrados ao menu.');
+console.log('OK: 8 ícones exclusivos em SVG e seção Perguntas e respostas integrados ao menu.');
