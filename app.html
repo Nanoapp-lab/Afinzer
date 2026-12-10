@@ -33,7 +33,7 @@
             <option value="premium">Testar Premium</option>
           </select>
         </label>
-        <a class="header-profile" href="conta.html">Editar perfil</a><a class="quiet-button" href="baixar.html">Instalar Afinzer</a><a class="quiet-button" href="planos.html">Planos</a>
+        <a class="quiet-button" href="baixar.html">Instalar Afinzer</a><a class="quiet-button" href="planos.html">Planos</a>
         <button type="button" id="logout" class="quiet-button">Sair</button>
       </div>
     </header>
@@ -43,10 +43,11 @@
         <button type="button" class="nav-item" data-view="deck" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-deck.svg" alt="" width="34" height="34"></span><span class="nav-label">Deck</span></button>
         <button type="button" class="nav-item" data-view="conexoes" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conexoes.svg" alt="" width="34" height="34"></span><span class="nav-label">Conexões</span></button>
         <button type="button" class="nav-item" data-view="conversas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conversas.svg" alt="" width="34" height="34"></span><span class="nav-label">Conversas</span></button>
+        <button type="button" class="nav-item" data-view="mundial" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-mundial.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Mundial</span></button>
         <button type="button" class="nav-item" data-view="comunidade" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-comunidade.svg" alt="" width="34" height="34"></span><span class="nav-label">Comunidade</span></button>
-        <button type="button" class="nav-item" data-view="responde" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-responde.svg" alt="" width="34" height="34"></span><span class="nav-label">Afinzer Responde</span></button>
+        <button type="button" class="nav-item" data-view="responde" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-responde.svg" alt="" width="34" height="34"></span><span class="nav-label">Afinzer – Perguntas e respostas</span></button>
         <button type="button" class="nav-item" data-view="salas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-salas.svg" alt="" width="34" height="34"></span><span class="nav-label">Salas</span></button>
-        <button type="button" class="nav-item" data-view="perfil" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-perfil.svg" alt="" width="34" height="34"></span><span class="nav-label">Perfil</span></button>
+        <button type="button" class="nav-item" data-view="perfil" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-perfil.svg" alt="" width="34" height="34"></span><span class="nav-label">Meu perfil</span></button>
       </nav>
 
       <main id="main-content" class="app-content">
@@ -61,8 +62,8 @@
           <h1 id="home-title">Sua próxima conexão pode estar em qualquer lugar.</h1>
           <p id="welcome-text" class="lead">Um lugar para descobrir afinidades com calma.</p>
           <div class="home-feature-grid">
-            <button type="button" class="feature-link feature-main" data-view="conversas">
-              <span class="feature-icon" aria-hidden="true">💬</span><span class="feature-title">Chat Global</span>
+            <button type="button" class="feature-link feature-main" data-view="mundial">
+              <span class="feature-icon" aria-hidden="true">💬</span><span class="feature-title">Chat Mundial</span>
               <span class="feature-text">Converse com pessoas do Brasil e do mundo na mesma sala.</span><span class="feature-foot">Abrir conversa</span>
             </button>
             <button type="button" class="feature-link" data-view="salas" data-room-entry="internacional">
@@ -74,7 +75,7 @@
               <span class="feature-text">Suas fotos, sua história e o que você procura.</span><span class="feature-foot">Ver perfil</span>
             </button>
           </div>
-          <div class="home-note" id="home-plan-info">Free: 30 minutos gratuitos por dia compartilhados entre o Chat Global e as salas por assunto. Premium: chats e salas ilimitados.</div>
+          <div class="home-note" id="home-plan-info">Free: 30 minutos gratuitos por dia compartilhados entre o Chat Mundial e as salas por assunto. Premium: chats e salas ilimitados.</div>
         </section>
 
         <section class="view deck-view" data-panel="deck" aria-labelledby="deck-title" hidden>
@@ -131,7 +132,7 @@
 
         <section class="view" data-panel="responde" aria-labelledby="responde-title" hidden>
           <p class="overline">✦ PERGUNTAS, RESPOSTAS E SOLIDARIEDADE</p>
-          <h1 id="responde-title">Afinzer Responde<span class="deck-heading-dot">.</span></h1>
+          <h1 id="responde-title">Afinzer – Perguntas e respostas<span class="deck-heading-dot">.</span></h1>
           <p class="lead">Todo mundo tem uma dúvida. Alguém pode ter a resposta. Pergunte, compartilhe conhecimento e reconheça quem ajudou.</p>
           <p id="responde-feedback" class="muted-note" role="status" aria-live="polite"></p>
           <div id="community-questions-panel" class="community-section">
@@ -169,9 +170,8 @@
 
         <section class="view" data-panel="conversas" aria-labelledby="conversations-title" hidden>
           <p class="overline">CONVERSE COM CALMA</p><h1 id="conversations-title">Conversas</h1>
-          <p class="lead">O Chat Global conecta toda a comunidade, independentemente do país. As mensagens são compartilhadas com o aplicativo Android.</p>
+          <p class="lead">Acesse suas conversas privadas ou conheça alguém através da Conversa às Cegas.</p>
           <div class="conversation-actions">
-            <button type="button" id="open-global" class="primary-action">Entrar no Chat Global</button>
             <button type="button" id="conversas-blind" class="outline-action">🎭 Conversa às Cegas · Premium</button>
           </div>
           <div class="direct-inbox">
@@ -179,6 +179,13 @@
             <p id="direct-inbox-feedback" class="muted-note" role="status" aria-live="polite"></p>
             <div id="direct-inbox-list" class="direct-inbox-list"></div>
           </div>
+        </section>
+
+        <section class="view" data-panel="mundial" aria-labelledby="mundial-title" hidden>
+          <p class="overline">UMA COMUNIDADE, TODOS OS PAÍSES</p><h1 id="mundial-title">Chat Mundial</h1>
+          <p class="lead">Converse com pessoas de todo o mundo na mesma sala global, compartilhada com o aplicativo Android.</p>
+          <p id="mundial-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
+          <button type="button" id="open-global" class="primary-action">Entrar no Chat Mundial</button>
         </section>
 
         <section class="view" data-panel="direta" aria-labelledby="direct-title" hidden>
@@ -200,7 +207,6 @@
           <p class="lead">Encontre pessoas por assunto, cidade ou país. As salas e as conversas são compartilhadas com o aplicativo Android.</p>
           <p id="rooms-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
           <div class="rooms-feature-actions">
-            <button type="button" id="rooms-global" class="rooms-global-button"><span aria-hidden="true">💬</span><span><strong>Chat Global</strong><small>Uma única comunidade, de todos os países</small></span></button>
             <button type="button" id="rooms-blind" class="rooms-blind-button"><span aria-hidden="true">🎭</span><span><strong>Conversa às Cegas</strong><small>Conheça alguém pelas respostas · Premium</small></span></button>
           </div>
           <div class="rooms-toolbar">
@@ -308,7 +314,7 @@
 
         <section class="view" data-panel="chat" aria-labelledby="chat-title" hidden>
           <div class="chat-topbar"><button type="button" id="chat-back" class="back-button">← Voltar</button></div>
-          <div class="chat-heading"><div><p class="overline">CONVERSA AO VIVO</p><h1 id="chat-title">Chat Global</h1></div><div class="chat-status"><span id="chat-time" class="chat-time">Conferindo acesso…</span><span id="chat-room-countdown" class="chat-room-countdown" aria-label="Tempo restante da sala" hidden></span></div></div>
+          <div class="chat-heading"><div><p class="overline">CONVERSA AO VIVO</p><h1 id="chat-title">Chat Mundial</h1></div><div class="chat-status"><span id="chat-time" class="chat-time">Conferindo acesso…</span><span id="chat-room-countdown" class="chat-room-countdown" aria-label="Tempo restante da sala" hidden></span></div></div>
           <p id="chat-expiration-warning" class="chat-expiration-warning" role="status" aria-live="polite" hidden></p>
           <p id="chat-feedback" class="chat-feedback" role="status" aria-live="polite"></p>
           <div class="retro-chat-layout">

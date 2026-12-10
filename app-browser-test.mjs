@@ -67,7 +67,7 @@ try {
   await page.locator('#home-title').waitFor();
   ensure(page.url().includes('/app.html'), 'sessão comum abre diretamente o Afinzer');
   ensure(await page.locator('[data-panel="deck"]').isVisible(), 'usuario comum abre diretamente o Deck');
-  await page.locator('[data-view="conversas"].nav-item').click();
+  await page.locator('[data-view="mundial"].nav-item').click();
   await page.locator('#open-global').click();
   await page.locator('.chat-bubble').first().waitFor();
   ensure((await page.locator('.chat-bubble').count()) > 0, 'Chat Global mostra mensagens do banco');
