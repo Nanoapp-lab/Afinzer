@@ -111,5 +111,26 @@ export function initBillingSandbox({authenticated,user}){
  if(record.id){$('billing-reference').value='afinzer-sandbox-'+record.attempt;$('billing-order-id').value=record.id;}
  if(stored()||active?.id)save();
  sync();
- $('billing-diagnostic').click();
+ let rows=[],historyBusy=false;
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const renderHistory=()=>{
+   const q=normalize($('billing-search').value),filter=$('billing-filter').value,body=$('billing-history-rows');body.replaceChildren();
+   const found=rows.filter(r=>(!filter||r.state===filter)&&normalize([r.name,r.email].join(' ')).includes(q));
+   for(const r of found){
+     const tr=document.createElement('tr');
+     const label={aprovado:'Aprovado',pendente:'Pendente',recusado:'Recusado',cancelado:'Cancelado',reembolsado:'Reembolsado'}[r.state]||'Não confirmado';
+     const cells=[r.name?[r.name,r.email].filter(Boolean).join(' • '):r.email||'Não informado pelo Mercado Pago','Afinzer Premium (teste)','R$ 9,90',r.created_at?new Date(r.created_at).toLocaleString('pt-BR'):'Não informado',label];
+     cells.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i===4){td.className='billing-state';td.dataset.state=r.state;}tr.append(td);});body.append(tr);
+   }
+   if(!found.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='Nenhum pagamento encontrado para este filtro.';tr.append(td);body.append(tr);}
+ };
+ const loadHistory=async()=>{
+   if(historyBusy)return;historyBusy=true;$('billing-history-refresh').disabled=true;$('billing-history-status').textContent='Consultando Mercado Pago…';
+   try{const r=await call('historico');if(r?.environment!=='test'||r.premium_activated!==false||!Array.isArray(r.rows))throw Error('MP_SEARCH_INVALID');
+     rows=r.rows.filter(x=>TEST_ORDER.test(x.id||'')&&x.amount==='9.90').map(x=>{const e=experiment();return {...x,email:x.email||(e?.id===x.id?e.email:null)};}).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+     $('billing-history-status').textContent=rows.length+' pedido(s) verificado(s)'+(r.complete?'.':' — consulta parcial (até 100 pedidos).');
+   }catch(e){$('billing-history-status').textContent='Não foi possível consultar a lista: '+orderErrorMessage(e);rows=[];}finally{renderHistory();historyBusy=false;$('billing-history-refresh').disabled=false;}
+ };
+ $('billing-search').addEventListener('input',renderHistory);$('billing-filter').addEventListener('change',renderHistory);$('billing-history-refresh').addEventListener('click',()=>void loadHistory());
+ $('billing-diagnostic').click();void loadHistory();
 }
