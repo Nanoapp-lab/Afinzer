@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100a1b">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://bzjwgvnyfunlwxfzbbbc.supabase.co; img-src 'self' data: https://bzjwgvnyfunlwxfzbbbc.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://bzjwgvnyfunlwxfzbbbc.supabase.co; img-src 'self' data: https://bzjwgvnyfunlwxfzbbbc.supabase.co https://i.scdn.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Afinzer — Minha área</title>
   <link rel="icon" type="image/svg+xml" href="assets/afinzer-icon.svg">
   <link rel="stylesheet" href="app.css">
@@ -291,7 +291,7 @@
           <p id="profile-data-status" class="muted-note" role="status" aria-live="polite">Carregando seus dados cadastrados…</p>
           <div class="profile-section-heading"><div><p class="overline">ATÉ SEIS FOTOS</p><h2>Minha galeria</h2></div><a href="conta.html" class="profile-text-link">Gerenciar fotos →</a></div>
           <div id="profile-gallery" class="profile-gallery" aria-label="Suas fotos cadastradas"></div>
-          <div class="own-music-card"><div><p class="overline">♫ MÚSICA AUTOMÁTICA</p><h2>Minha trilha sonora</h2></div><p id="profile-music">Verificando compartilhamento de música…</p></div>
+          <div class="own-music-card"><div><p class="overline">♫ COMPARTILHAMENTO MUSICAL · FREE E PREMIUM</p><h2>Minha trilha sonora</h2></div><p id="profile-music" role="status">Integração Spotify em preparação.</p><div id="spotify-current" hidden></div><label class="spotify-consent"><input type="checkbox" id="spotify-consent" disabled> Autorizo mostrar minha música atual a outros participantes do Afinzer enquanto estiver conectado.</label><div class="spotify-actions"><button type="button" id="spotify-connect" class="spotify-connect" disabled>Conectar Spotify</button><button type="button" id="spotify-disconnect" class="quiet-button" hidden>Desconectar e parar de compartilhar</button></div><p class="muted-note">Opcional. Sem reprodução de áudio, histórico musical ou cobrança. <a href="spotify-privacidade.html">Como funciona</a></p></div>
           <article class="own-info-card own-app-about">
             <h2>✨ Sobre mim</h2>
             <p class="own-presentation-text"><strong>Apresentação:</strong> <span id="profile-presentation">Carregando…</span></p>

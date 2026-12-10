@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {spotifyTrack,validPublishedTrack,callbackResult} from './spotify-utils.mjs';
+import {SPOTIFY_ENABLED,SPOTIFY_SCOPE,SPOTIFY_LOGO,SPOTIFY_REDIRECT} from './spotify-config.mjs';
+assert.equal(SPOTIFY_ENABLED,false);assert.equal(SPOTIFY_LOGO,'');assert.equal(SPOTIFY_SCOPE,'user-read-currently-playing');assert.equal(SPOTIFY_REDIRECT,'https://afinzer.com.br/spotify-callback.html');
+const fixture={is_playing:true,currently_playing_type:'track',item:{type:'track',name:'Faixa fictícia',artists:[{name:'Artista fictício'}],external_urls:{spotify:'https://open.spotify.com/track/Example123'},album:{images:[{url:'https://i.scdn.co/image/abcdef'}]}}};
+const t=spotifyTrack(fixture);assert.equal(t.title,'Faixa fictícia');assert.equal(t.art,'https://i.scdn.co/image/abcdef');
+assert.equal(spotifyTrack({...fixture,is_playing:false}),null);assert.equal(spotifyTrack({...fixture,device:{is_private_session:true}}),null);
+assert.equal(spotifyTrack({...fixture,currently_playing_type:'episode'}),null);assert.equal(spotifyTrack({...fixture,item:{...fixture.item,is_local:true}}),null);
+assert.equal(spotifyTrack({...fixture,item:{...fixture.item,external_urls:{spotify:'https://example.invalid/track/a'}}}),null);
+const now=1000000,p={state:'test',created:now-1000};assert.deepEqual(callbackResult(new URLSearchParams('state=test&code=abc'),p,now),{code:'abc',state:'test'});assert.equal(callbackResult(new URLSearchParams('state=wrong&code=abc'),p,now),null);assert.equal(callbackResult(new URLSearchParams('state=test&code=abc'),p,now+700000),null);
+assert.deepEqual(callbackResult(new URLSearchParams('state=test&error=access_denied'),p,now),{error:true,state:'test'});
+assert.equal(validPublishedTrack({...t,expires_at:new Date(now+1000).toISOString()},now),true);assert.equal(validPublishedTrack({...t,expires_at:new Date(now-1000).toISOString()},now),false);
+const html=await readFile(new URL('./app.html',import.meta.url),'utf8');assert.match(html,/id="spotify-connect"[^>]*disabled/);assert.match(html,/id="spotify-consent" disabled/);
+console.log('Spotify: configuração desativada, consentimento, validação de callback, conteúdo e validade conferidos com dados fictícios.');
