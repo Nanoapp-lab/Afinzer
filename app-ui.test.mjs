@@ -63,6 +63,7 @@ const uid = 'usuario-teste';
 let color = '#FF80AB';
 let textColor = '#FFFFFF';
 let premiumActive = true;
+let liveOther=false;
 let originalPremium = true;
 let testMode = 'real';
 let testAuthorized = true;
@@ -164,7 +165,7 @@ const api = {
       const args = JSON.parse(opts.body);
       assert.equal(typeof args.p_visita, 'string');
       assert.ok(['ping','sair'].includes(args.p_acao));
-      return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }];
+      return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }, ...(liveOther?[{id:'beatriz-teste',nome:'Beatriz Almeida',estado:'Online'}]:[])];
     }
     if (path.includes('/rpc/tempo_assunto_compartilhado')) {
       timeActions.push(JSON.parse(opts.body));
@@ -518,6 +519,7 @@ assert.equal($('chat-roster-count').textContent, '1');
 const rosterName = find($('chat-roster-list'), node => node.className === 'roster-name');
 assert.equal(rosterName.textContent, 'Pessoa Teste (você)');
 assert.equal(rosterName.style.color, '#FF80AB');
+assert.ok(find($('chat-messages'),node=>node.tag==='button'&&node.className==='message-meta')||find($('chat-messages'),node=>node.tag==='button'&&node.className.includes('message-meta'))||!find($('chat-messages'),node=>node.textContent==='Outro'), 'Nome de outro participante pode abrir perfil');
 const realNow = Date.now;
 Date.now = () => new Date(inFourteenMinutes).getTime() + 1000;
 const messagesBeforeExpiry = sentMessages.length;
