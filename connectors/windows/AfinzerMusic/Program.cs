@@ -12,7 +12,7 @@ using Windows.Media.Control;
 Console.OutputEncoding = Encoding.UTF8;
 Console.Title = "Afinzer Music — piloto";
 Console.WriteLine("Afinzer Music | Somente título e artista. Nenhum áudio ou histórico.");
-Console.WriteLine("1 - VLC (abre uma instância de teste local)");
+Console.WriteLine("1 - VLC (leitura pelo Windows; alternativa local opcional)");
 Console.WriteLine("2 - Windows Media Player / Media Player");
 Console.Write("Escolha 1 ou 2: ");
 var choice = Console.ReadLine();
@@ -39,7 +39,15 @@ Process? vlc = null;
 int port = 0; string? password = null;
 GlobalSystemMediaTransportControlsSessionManager? manager = null;
 try {
-    if (source == "vlc") {
+    try { manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); }
+    catch { Console.WriteLine("Sessões de mídia do Windows indisponíveis."); }
+    bool useVlcHttp = false;
+    if (source == "vlc" && !(manager?.GetSessions().Any(s => IsVlc(s.SourceAppUserModelId)) ?? false)) {
+        Console.WriteLine("O VLC não informou uma sessão de mídia ao Windows neste momento.");
+        Console.Write("Deseja abrir uma janela VLC com integração local alternativa? [s/N]: ");
+        useVlcHttp = string.Equals(Console.ReadLine()?.Trim(),"s",StringComparison.OrdinalIgnoreCase);
+    }
+    if (useVlcHttp) {
         var candidates = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VideoLAN", "VLC", "vlc.exe"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "VideoLAN", "VLC", "vlc.exe") };
         var exe = candidates.FirstOrDefault(File.Exists);
         if (exe == null) { Console.WriteLine("VLC não encontrado nos locais padrão."); return; }
@@ -52,14 +60,13 @@ try {
         if (vlc == null) { Console.WriteLine("Não foi possível abrir o VLC."); return; }
         Console.WriteLine("Abra sua música na nova janela do VLC. O conector não altera o VLC anterior.");
     } else {
-        manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        Console.WriteLine("Abra o Media Player do Windows e inicie uma faixa.");
+        Console.WriteLine("O conector consultará as sessões de mídia do Windows. Abra o player escolhido e reproduza uma faixa.");
     }
     string? previous = null;
     while (!stop.IsCancellationRequested) {
         Media? media = null;
         try {
-            if (source == "vlc") {
+            if (useVlcHttp) {
                 if (vlc?.HasExited != false) break;
                 using var req = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{port}/requests/status.json");
                 req.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(":" + password)));
@@ -73,12 +80,11 @@ try {
                     }
                 }
             } else if (manager != null) {
-                var current = manager.GetSessions().FirstOrDefault(s => AllowedWindows(s.SourceAppUserModelId) && s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+                var current = manager.GetSessions().FirstOrDefault(s => (source=="vlc"?IsVlc(s.SourceAppUserModelId):AllowedWindows(s.SourceAppUserModelId)) && s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
                 if (current != null) {
                     var props = await current.TryGetMediaPropertiesAsync();
                     var title = Clean(props.Title);
-                    if (title.Length > 0 && (props.PlaybackType == MediaPlaybackType.Music || props.PlaybackType == MediaPlaybackType.Video))
-                        media = new Media(title,Clean(props.Artist),"windows",props.PlaybackType==MediaPlaybackType.Video?"video":"music");
+                    if (title.Length > 0) media = new Media(title,Clean(props.Artist),source,props.PlaybackType==MediaPlaybackType.Video?"video":props.PlaybackType==MediaPlaybackType.Music?"music":"media");
                 }
             }
         } catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
@@ -102,6 +108,10 @@ finally {
     vlc?.Dispose();
 }
 Console.WriteLine("Diagnóstico encerrado.");
+static bool IsVlc(string? source) {
+    var s=(source??"").ToLowerInvariant();
+    return s=="vlc.exe" || s.EndsWith("\\vlc.exe") || s=="videolan.vlc" || s.StartsWith("videolan.vlc_") || s.StartsWith("videolan.vlc.");
+}
 static bool AllowedWindows(string? source) {
     var s=(source??"").ToLowerInvariant();
     return s.StartsWith("microsoft.zunemusic_") || s.StartsWith("microsoft.windowsmediaplayer_") || s.StartsWith("microsoft.mediaplayer_") || s=="wmplayer.exe" || s.EndsWith("\\wmplayer.exe");
