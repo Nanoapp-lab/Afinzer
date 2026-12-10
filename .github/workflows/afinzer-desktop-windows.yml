@@ -2,8 +2,8 @@ name: Afinzer Desktop Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-desktop-windows]
-    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml']
+    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, main]
+    paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs']
 permissions:
   contents: read
 jobs:
