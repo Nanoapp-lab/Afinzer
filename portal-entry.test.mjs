@@ -4,11 +4,11 @@ import vm from 'node:vm';
 
 const script = await readFile(new URL('./portal.js', import.meta.url), 'utf8');
 
-async function checkEntry({ signedIn = true, moderator = false, email = 'teste@example.com' } = {}) {
+async function checkEntry({ signedIn = true, moderator = false, email = 'teste@example.com', page = 'login', search = '', failUser = false } = {}) {
   const nodes = new Map();
   const getNode = id => {
     if (!nodes.has(id)) nodes.set(id, {
-      hidden: id === 'entry-choices', value: '', disabled: false, textContent: '',
+      hidden: id === 'entry-choices' || id === 'billing-test-panel', value: '', disabled: false, textContent: '',
       listeners: {}, addEventListener(type, listener) { this.listeners[type] = listener; }
     });
     return nodes.get(id);
@@ -21,6 +21,7 @@ async function checkEntry({ signedIn = true, moderator = false, email = 'teste@e
   const fetch = async (url, request = {}) => {
     const pathname = new URL(url).pathname;
     let payload;
+    if (pathname === '/auth/v1/user' && failUser) return { ok:false, status:401, json:async()=>({message:'Sessão inválida'}) };
     if (pathname === '/auth/v1/user') payload = { id: 'usuario-teste', email };
     else if (pathname === '/rest/v1/rpc/moderacao_eh_admin') payload = moderator;
     else if (pathname === '/auth/v1/token') payload = {
@@ -30,8 +31,8 @@ async function checkEntry({ signedIn = true, moderator = false, email = 'teste@e
     return { ok: true, status: 200, text: async () => JSON.stringify(payload) };
   };
   const context = {
-    document: { body: { dataset: { portalPage: 'login' } }, getElementById: getNode },
-    location: { search: '', replace(page) { target = page; } },
+    document: { body: { dataset: { portalPage: page } }, getElementById: getNode },
+    location: { search, replace(page) { target = page; } },
     sessionStorage: { getItem: key => data.get(key), setItem: (key, val) => data.set(key, val), removeItem: key => data.delete(key) },
     URLSearchParams, fetch, Date, JSON, Math, Number, Error
   };
@@ -74,3 +75,19 @@ await moderatorLogin.node('login-form').listeners.submit({ preventDefault() {} }
 assert.equal(moderatorLogin.node('entry-choices').hidden, false, 'Login normal da conta moderadora mostra a escolha depois da senha');
 
 console.log('OK: login normal primeiro; escolha apenas após autenticação da conta moderadora.');
+
+const billingNoSession = await checkEntry({page:'billing-test',signedIn:false});
+assert.equal(billingNoSession.target(),'entrar.html?destino=pagamentos-teste');
+assert.equal(billingNoSession.node('billing-test-panel').hidden,true);
+const expired = await checkEntry({page:'billing-test',failUser:true});
+assert.equal(expired.target(),'entrar.html?destino=pagamentos-teste');
+const billingDenied = await checkEntry({page:'billing-test'});
+assert.equal(billingDenied.node('billing-test-panel').hidden,true);
+assert.match(billingDenied.node('portal-message').textContent,/Acesso restrito/);
+const billingReturn = await checkEntry({search:'?destino=pagamentos-teste',moderator:true});
+assert.equal(billingReturn.target(),'pagamentos-teste.html');
+const billingDeniedReturn = await checkEntry({search:'?destino=pagamentos-teste',moderator:false});
+assert.equal(billingDeniedReturn.target(),'app.html');
+const arbitraryReturn = await checkEntry({search:'?destino=https://example.invalid',moderator:true});
+assert.equal(arbitraryReturn.target(),'app.html');
+console.log('OK: laboratório exige sessão, preserva destino fixo após login e recusa usuários comuns.');
