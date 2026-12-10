@@ -602,8 +602,21 @@ async function initAdmin() {
   } catch { redirectToLogin(); }
 }
 
+async function initBillingTest(){
+  attachLogout();
+  try{
+    const user=await currentUser();if(!user?.id)return redirectToLogin();
+    if(!(await isAdmin())){setMessage('Acesso restrito à administração.',true);return;}
+    element('billing-test-panel').hidden=false;
+    const {initBillingSandbox}=await import('./billing-sandbox.mjs');
+    initBillingSandbox({authenticated,user});
+  }catch{setMessage('Não foi possível confirmar sua sessão.',true);}
+}
+
 const page = document.body.dataset.portalPage;
 if (page === 'login') initLogin();
 if (page === 'app') initApp();
 if (page === 'account') initAccount();
 if (page === 'admin') initAdmin();
+
+if (page === 'billing-test') initBillingTest();
