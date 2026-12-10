@@ -490,3 +490,12 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 .profile-current-media:not([hidden]){display:block;margin:10px 0 14px;padding:10px 12px;border:1px solid #8153a5;border-radius:10px;background:#38234b}.profile-current-media[hidden]{display:none!important}.local-music-panel .local-music-help{flex-basis:100%;border-top:1px solid #664579;padding-top:12px;font-size:.87rem;line-height:1.5}.local-music-help a{display:inline-block;margin-bottom:6px}.local-music-help p{margin:8px 0}.local-music-panel select{min-height:40px;padding:8px;border:1px solid #9971b8;border-radius:8px;background:#241730;color:#fff}
 
 #desktop-music-settings:not([hidden]){display:block;border-top:1px solid #664579;padding-top:12px;margin-top:12px}#desktop-music-settings[hidden]{display:none!important}
+
+/* Música atual ao lado da identidade, sem reservar espaço quando não há faixa. */
+.profile-hero .profile-copy{flex:1;min-width:0}
+.profile-identity-media{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:18px;align-items:center}
+.profile-identity-media #profile-city{grid-column:1;grid-row:1}
+.profile-identity-media #profile-age{grid-column:1;grid-row:2}
+.profile-identity-media .profile-current-media:not([hidden]){grid-column:2;grid-row:1 / span 2;min-width:0;margin:0 0 9px;padding:10px 14px;border:1px solid #a15fc1;border-radius:12px;background:linear-gradient(115deg,#472852,#2a1b36)}
+.profile-identity-media .afinzer-music-track{font-weight:650;line-height:1.4;color:#f0cbff}
+@media(max-width:700px){.profile-identity-media{grid-template-columns:minmax(0,1fr);column-gap:0}.profile-identity-media .profile-current-media:not([hidden]){grid-column:1;grid-row:3;margin:3px 0 9px;padding:8px 10px}}
