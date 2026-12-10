@@ -44,3 +44,7 @@ Checkout Pro / Orders, aplicação Afinzer Premium. Não há cobrança comercial
 ## Direção internacional
 
 Uma comunidade global, uma identidade por conta, um Chat Global compartilhado e salas por países, cidades e idiomas criadas sob demanda. Preservar moderação, proteção de adultos e regras Free/Premium. Não criar bancos separados por país. A comunicação pública inclui apresentação em inglês e espanhol; a interface completa multilíngue, país de residência no perfil, descoberta internacional e tradução de mensagens ainda exigem implementação e testes. O lançamento em outros mercados depende de privacidade, moderação, idioma e requisitos locais. Nenhuma alteração de preço, pagamento ou credencial nesta etapa.
+
+## Afinzer Music — conector local Windows (experimental)
+
+Veja `connectors/windows/README.md` e `docs/afinzer-music-produto.md`. Diagnóstico local sem rede; não habilita compartilhamento nem modifica a integração Spotify.
