@@ -11,6 +11,7 @@ import { configureCitySelectors } from './perfil-cidades.mjs';
 import { COUNTRIES, ROOM_LANGUAGES, internationalLocation, internationalRoom, countryRoomFilter } from './salas-internacionais.mjs';
 import { roomCountdown } from './room-countdown.mjs';
 import { initSpotify, getSpotifyTracks, renderSpotifyTrack } from './spotify-web.mjs';
+import {initLocalMusic,getMusicTracks,renderMusicTrack} from './music-web.mjs';
 const $ = id => document.getElementById(id);
 const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
 let api;
@@ -849,7 +850,7 @@ function roomPersonLink(id,label,cls) {
   node.addEventListener('click',()=>void openRoomParticipant(id));
   return node;
 }
-function renderRoomRoster(rows, music = new Map()) {
+function renderRoomRoster(rows, music = new Map(), localMusic = new Map()) {
   const nodes = [];
   for (const person of rows) {
     if (!person || typeof person.id !== 'string' || typeof person.nome !== 'string') continue;
@@ -864,8 +865,8 @@ function renderRoomRoster(rows, music = new Map()) {
     const color = validColor(person.cor_nome);
     if (color) name.style.color = color;
     info.append(name, make('small', 'roster-person-status', status));
-    const song=music.get(person.id);
-    if(song){const line=make('div','roster-music');renderSpotifyTrack(line,song,{compact:true});info.append(line);}
+    const local=localMusic.get(person.id),song=music.get(person.id);
+    if(local||song){const line=make('div','roster-music');if(local)renderMusicTrack(line,local,{compact:true});else renderSpotifyTrack(line,song,{compact:true});info.append(line);}
     row.append(dot, info);
     nodes.push(row);
   }
@@ -881,8 +882,8 @@ async function updateRoomRoster(chat) {
     const rows = await request;
     if (activeChat !== chat || !chat.ready) return;
     if (!Array.isArray(rows)) throw new Error('Presença indisponível');
-    const music=await getSpotifyTracks(api,rows.map(person=>person.id));
-    if(activeChat===chat && chat.ready)renderRoomRoster(rows,music);
+    const ids=rows.map(person=>person.id);const [music,localMusic]=await Promise.all([getSpotifyTracks(api,ids),getMusicTracks(api,ids)]);
+    if(activeChat===chat && chat.ready)renderRoomRoster(rows,music,localMusic);
   } catch {
     if (activeChat === chat) resetRoomRoster('Não foi possível atualizar a presença. Tentaremos novamente.');
   } finally {
@@ -1257,6 +1258,7 @@ async function changeTestPlan(mode) {
 export async function initWebApp(context) {
   api = context;
   initSpotify(api);
+  initLocalMusic(api);
   for (const country of COUNTRIES) {
     const label = `${country.flag} ${country.name}`;
     for (const id of ['rooms-country-filter','create-room-country']) { const option=make('option',null,label); option.value=country.code; $(id).append(option); }

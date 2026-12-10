@@ -1,0 +1,25 @@
+name: Afinzer Music Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/afinzer-music-pilot, feature/afinzer-music-sharing]
+    paths: ['connectors/windows/**', '.github/workflows/afinzer-music-windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile Windows x64
+        run: dotnet publish connectors/windows/AfinzerMusic/AfinzerMusic.csproj -c Release -r win-x64 --self-contained true -o music-build
+      - name: Confirm executable
+        shell: pwsh
+        run: if (-not (Test-Path music-build/AfinzerMusic.exe)) { throw "Executável ausente" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Afinzer-Music-Windows-x64
+          path: music-build/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,6 +1,6 @@
 // Deck e Conexoes compartilham as mesmas tabelas/RPCs usadas pelo Android.
 // O gesto nunca registra curtida: somente o botao com joinha chama curtir_usuario.
-import { fillSpotifyTrack } from './spotify-web.mjs';
+import { fillMusicTrack } from './music-web.mjs';
 const $ = id => document.getElementById(id);
 // A view perfis_app já aplica no Supabase as colunas visíveis ao Free e ao
 // Premium. Não buscar public.usuarios de terceiros para contornar essa regra.
@@ -287,7 +287,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     bio.append(make('p', presentation ? 'deck-bio-text' : 'deck-bio-empty',
       presentation || 'Esta pessoa ainda não escreveu uma apresentação. Você pode abrir o perfil para conhecer os detalhes disponíveis.'));
     panel.append(bio);
-    const spotify=make('div','deck-spotify');spotify.hidden=true;panel.append(spotify);void fillSpotifyTrack(api,spotify,person.id);
+    const spotify=make('div','deck-spotify');spotify.hidden=true;panel.append(spotify);void fillMusicTrack(api,spotify,person.id);
 
     if (looksPremium() && premium) {
       const details = make('section', 'deck-side-profile');
@@ -569,7 +569,7 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     const presentation = typeof person.mensagem_dia === 'string' ? person.mensagem_dia.trim() : '';
     about.append(make('p', 'discovery-about-text', `Apresentação: ${presentation || 'Esta pessoa ainda não escreveu uma apresentação.'}`));
     content.append(about);
-    const spotify=make('div','deck-spotify');spotify.hidden=true;content.append(spotify);void fillSpotifyTrack(api,spotify,person.id);
+    const spotify=make('div','deck-spotify');spotify.hidden=true;content.append(spotify);void fillMusicTrack(api,spotify,person.id);
 
     if (looksPremium() && premium) {
       const details = make('section', 'discovery-extra');
