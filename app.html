@@ -11,6 +11,11 @@
   <link rel="stylesheet" href="app.css">
   <script src="senha-retorno.js"></script>
   <script type="module" src="portal.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/pwa-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script defer src="/pwa.js"></script>
 </head>
 <body data-portal-page="app">
   <div class="app-frame" id="app-frame">
@@ -28,7 +33,7 @@
             <option value="premium">Testar Premium</option>
           </select>
         </label>
-        <a class="header-profile" href="conta.html">Editar perfil</a>
+        <a class="header-profile" href="conta.html">Editar perfil</a><a class="quiet-button" href="baixar.html">Instalar Afinzer</a>
         <button type="button" id="logout" class="quiet-button">Sair</button>
       </div>
     </header>

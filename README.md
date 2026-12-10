@@ -29,3 +29,10 @@ O nome do projeto na Vercel, o endereço `*.vercel.app` e o conteúdo do site s�
 - A indexação e as políticas devem ser revisadas antes do lançamento público.
 
 © Afinzer — Designed by Zetriv Technologies LTDA.
+
+## PWA independente das lojas
+
+- Acesse /baixar.html para instalar pelo navegador. O manifest inicia em /entrar.html e usa os balões do logo oficial.
+- A Vercel executa os testes Node existentes, gera os ícones PNG e publica a pasta dist. Não há dependências novas, credenciais ou alterações no Supabase.
+- O service worker guarda somente /offline.html; todas as informações pessoais continuam online. Não há push nem autenticação persistente nova nesta etapa.
+- Verificação local: `node --test *.test.mjs`, `node scripts/build-pwa.mjs`, `node scripts/check-pwa-build.mjs`. Use Node 22+. Teste instalação real Android, Safari iOS e Chrome/Edge desktop após o deploy.
