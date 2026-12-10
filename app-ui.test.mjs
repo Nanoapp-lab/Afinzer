@@ -190,7 +190,7 @@ const api = {
     const myId = params.get('criador_id')?.replace(/^eq\./, '');
     const search = params.get('or')?.match(/nome\.ilike\.\*([^*]+)\*/)?.[1]?.toLocaleLowerCase('pt-BR');
     return rooms.filter(room => (!room.expira_em || new Date(room.expira_em).getTime() > Date.now())
-      && (!category || room.id.startsWith(category.includes('assunto') ? 'public:assunto_' : 'public:cidade_'))
+      && (!category || (category === 'neq.Global' ? room.id !== 'Global' : room.id.startsWith(category.includes('assunto') ? 'public:assunto_' : 'public:cidade_')))
       && (!myId || room.criador_id === myId)
       && (!search || [room.nome, room.assunto, room.cidade].some(value => value.toLocaleLowerCase('pt-BR').includes(search))))
       .slice(Number(params.get('offset') || 0), Number(params.get('offset') || 0) + Number(params.get('limit') || 100));
