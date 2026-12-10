@@ -42,7 +42,8 @@
       <nav class="app-nav" id="app-nav" aria-label="Navegação do Afinzer">
         <button type="button" class="nav-item" data-view="deck" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-deck.svg" alt="" width="34" height="34"></span><span class="nav-label">Deck</span></button>
         <button type="button" class="nav-item" data-view="conexoes" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conexoes.svg" alt="" width="34" height="34"></span><span class="nav-label">Conexões</span></button>
-        <button type="button" class="nav-item" data-view="conversas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conversas.svg" alt="" width="34" height="34"></span><span class="nav-label">Conversas</span></button>
+        <button type="button" class="nav-item" data-view="conversas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conversas.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Privado</span></button>
+        <button type="button" class="nav-item" data-view="nacional" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-nacional.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Nacional BR</span></button>
         <button type="button" class="nav-item" data-view="mundial" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-mundial.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Mundial</span></button>
         <button type="button" class="nav-item" data-view="comunidade" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-comunidade.svg" alt="" width="34" height="34"></span><span class="nav-label">Comunidade</span></button>
         <button type="button" class="nav-item" data-view="responde" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-responde.svg" alt="" width="34" height="34"></span><span class="nav-label">Afinzer – Perguntas e respostas</span></button>
@@ -75,7 +76,7 @@
               <span class="feature-text">Suas fotos, sua história e o que você procura.</span><span class="feature-foot">Ver perfil</span>
             </button>
           </div>
-          <div class="home-note" id="home-plan-info">Free: 30 minutos gratuitos por dia compartilhados entre o Chat Mundial e as salas por assunto. Premium: chats e salas ilimitados.</div>
+          <div class="home-note" id="home-plan-info">Free: 30 minutos gratuitos por dia compartilhados entre o Chat Mundial, Chat Nacional BR e as salas por assunto. Premium: chats e salas ilimitados.</div>
         </section>
 
         <section class="view deck-view" data-panel="deck" aria-labelledby="deck-title" hidden>
@@ -169,7 +170,7 @@
         </section>
 
         <section class="view" data-panel="conversas" aria-labelledby="conversations-title" hidden>
-          <p class="overline">CONVERSE COM CALMA</p><h1 id="conversations-title">Conversas</h1>
+          <p class="overline">CONVERSE COM CALMA</p><h1 id="conversations-title">Chat Privado</h1>
           <p class="lead">Acesse suas conversas privadas ou conheça alguém através da Conversa às Cegas.</p>
           <div class="conversation-actions">
             <button type="button" id="conversas-blind" class="outline-action">🎭 Conversa às Cegas · Premium</button>
@@ -179,6 +180,13 @@
             <p id="direct-inbox-feedback" class="muted-note" role="status" aria-live="polite"></p>
             <div id="direct-inbox-list" class="direct-inbox-list"></div>
           </div>
+        </section>
+
+        <section class="view" data-panel="nacional" aria-labelledby="nacional-title" hidden>
+          <p class="overline">BRASIL · CONVERSA ABERTA</p><h1 id="nacional-title">Chat Nacional BR</h1>
+          <p class="lead">Conheça pessoas de todo o Brasil. Uma conversa pública permanente, sem precisar criar uma sala.</p>
+          <p id="nacional-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
+          <button type="button" id="open-national" class="primary-action">Entrar no Chat Nacional BR</button>
         </section>
 
         <section class="view" data-panel="mundial" aria-labelledby="mundial-title" hidden>
