@@ -22,3 +22,12 @@ assert.throws(()=>validatedOrder({...fixture,integration_data:{application_id:'1
 assert.equal(validatedOrder({...fixture,integration_data:{application_id:'12345'}},id,attempt,'12345').state,'pendente');
 assert.throws(()=>validatedOrder({...fixture,id:'ORDREAL'},id,attempt),{code:'MP_TEST_ORDER_ID'});
 assert.throws(()=>validatedOrder({...fixture,external_reference:'wrong'},id,attempt),{code:'MP_REFERENCE_MISMATCH'});
+
+import {validTestBuyer} from './supabase/functions/afinzer-pagamentos-teste/orders.mjs';
+assert.equal(validTestBuyer('test_user_123456@testuser.com'),true);
+assert.equal(validTestBuyer('testuser123456@testuser.com'),true);
+assert.equal(validTestBuyer('real@example.com'),false);
+assert.equal(validTestBuyer('test_user_123456@testuser.com.example.org'),false);
+assert.throws(()=>orderBody(attempt,'real@example.com'));
+assert.deepEqual(orderBody(attempt,'test_user_123456@testuser.com').payer,{email:'test_user_123456@testuser.com'});
+assert.equal(orderBody(attempt).payer,undefined);
