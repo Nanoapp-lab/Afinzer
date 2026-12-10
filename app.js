@@ -9,6 +9,7 @@ import { initCommunity } from './comunidade.mjs';
 import { formatHeightCm, profilePhotos, todayInSaoPaulo } from './perfil-utils.mjs';
 import { configureCitySelectors } from './perfil-cidades.mjs';
 import { roomCountdown } from './room-countdown.mjs';
+import { initSpotify, getSpotifyTracks, renderSpotifyTrack } from './spotify-web.mjs';
 const $ = id => document.getElementById(id);
 const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
 let api;
@@ -298,21 +299,6 @@ function fillOwnTags(id, raw) {
   }
   values.forEach(value => target.append(make('li', null, value)));
 }
-function renderOwnMusic() {
-  const target = $('profile-music');
-  if (!planVerified) {
-    target.textContent = 'Não foi possível confirmar o plano para consultar a música.';
-    return;
-  }
-  if (!isPremium) {
-    target.textContent = 'A música automática é um recurso Premium. Seus demais dados e todas as suas fotos continuam visíveis para você no Free.';
-    return;
-  }
-  const title = textValue(userProfile?.musica_atual);
-  const artist = textValue(userProfile?.artista_atual);
-  target.textContent = title ? `Última música registrada: ${title}${artist ? ` — ${artist}` : ''}`
-    : 'Nenhuma música registrada no momento. Abra um player compatível no Android para compartilhar.';
-}
 function renderOwnProfile() {
   const profile = userProfile || {};
   $('profile-presentation').textContent = textValue(profile.mensagem_dia) || 'Você ainda não escreveu sua apresentação.';
@@ -353,7 +339,6 @@ function renderOwnProfile() {
     ? `${photosCount} de 6 fotos · ${isPremium ? `Premium: ${registered} de ${OWN_PROFILE_FIELDS.length} informações cadastradas exibidas conforme preenchimento.` : 'Free: apresentação, hobbies, idiomas, altura e religião. Os demais dados continuam guardados e podem ser editados.'}`
     : 'Você ainda não cadastrou suas informações. Use Editar perfil para começar.';
   $('profile-age').textContent = ageFromBirthDate(profile.data_nascimento);
-  renderOwnMusic();
 }
 function showView(view) {
   if (!sections.has(view)) view = 'inicio';
@@ -433,7 +418,6 @@ async function loadPlan() {
   updatePlanPresentation();
   applyWallpaper();
   renderOwnProfile();
-  renderOwnMusic();
 }
 function updatePlanPresentation() {
   const testing = testAllowed && previewPlan !== 'real';
@@ -464,7 +448,6 @@ function updatePlanPresentation() {
   $('conversas-blind').title = $('rooms-blind').title;
   $('rooms-create').disabled = !planVerified || !isPremium;
   $('rooms-create').title = isPremium ? 'Criar sala' : 'É necessário Premium para criar sala';
-  renderOwnMusic();
   if (currentView === 'salas') renderRooms();
 }
 
@@ -822,7 +805,7 @@ function resetRoomRoster(message = 'Conferindo presença…') {
   $('chat-roster-count').textContent = '—';
   $('chat-roster-status').textContent = message;
 }
-function renderRoomRoster(rows) {
+function renderRoomRoster(rows, music = new Map()) {
   const nodes = [];
   for (const person of rows) {
     if (!person || typeof person.id !== 'string' || typeof person.nome !== 'string') continue;
@@ -837,6 +820,8 @@ function renderRoomRoster(rows) {
     const color = validColor(person.cor_nome);
     if (color) name.style.color = color;
     info.append(name, make('small', 'roster-person-status', status));
+    const song=music.get(person.id);
+    if(song){const line=make('div','roster-music');renderSpotifyTrack(line,song,{compact:true});info.append(line);}
     row.append(dot, info);
     nodes.push(row);
   }
@@ -852,7 +837,8 @@ async function updateRoomRoster(chat) {
     const rows = await request;
     if (activeChat !== chat || !chat.ready) return;
     if (!Array.isArray(rows)) throw new Error('Presença indisponível');
-    renderRoomRoster(rows);
+    const music=await getSpotifyTracks(api,rows.map(person=>person.id));
+    if(activeChat===chat && chat.ready)renderRoomRoster(rows,music);
   } catch {
     if (activeChat === chat) resetRoomRoster('Não foi possível atualizar a presença. Tentaremos novamente.');
   } finally {
@@ -1226,6 +1212,7 @@ async function changeTestPlan(mode) {
 
 export async function initWebApp(context) {
   api = context;
+  initSpotify(api);
   let roomCityPickerPromise;
   function ensureRoomCityPicker() {
     if (!roomCityPickerPromise) {

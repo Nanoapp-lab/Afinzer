@@ -26,7 +26,7 @@ function saveSession(data) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
   return next;
 }
-function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+function clearSession() { sessionStorage.removeItem(SESSION_KEY); for(const k of ['afinzer_spotify_session','afinzer_spotify_pending','afinzer_spotify_callback'])sessionStorage.removeItem(k); }
 
 async function http(path, options = {}, token = null) {
   const headers = { apikey: PUBLIC_KEY, Accept: 'application/json', ...options.headers };
@@ -86,6 +86,7 @@ async function isAdmin() {
 }
 async function signOut() {
   const token = await getToken();
+  if(token && sessionStorage.getItem('afinzer_spotify_session')){try{const {stopSpotifyBeforeLogout}=await import('./spotify-web.mjs');await stopSpotifyBeforeLogout({authenticated});}catch{/* expiração no servidor */}}
   if (token) {
     try { await http('/auth/v1/logout', { method: 'POST' }, token); }
     catch { /* The local session is cleared even if the network fails. */ }

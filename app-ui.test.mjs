@@ -296,7 +296,7 @@ nav.find(node => node.dataset.view === 'deck').fire('click');
 assert.equal($('plan-pill').textContent, '👑 Premium', 'A assinatura real é apresentada inicialmente');
 assert.equal($('real-plan-pill').textContent, '👑 Premium original', 'A assinatura original é preservada');
 assert.equal($('test-plan-control').hidden, false, 'Somente uma conta autorizada pode alternar planos de teste');
-assert.match($('profile-music').textContent, /Música para teste/, 'Premium real vê música registrada');
+assert.match($('profile-music').textContent, /preparação/, 'Spotify ainda desativado');
 assert.ok(find($('profile-facts'), node => node.textContent === '🏢 Empresa:'), 'Premium mostra todos os dados, incluindo empresa');
 assert.ok(find($('profile-facts'), node => node.textContent === '🚬 Fumante:'), 'Premium mostra tabagismo');
 
@@ -436,7 +436,7 @@ assert.equal($('plan-pill').textContent, '♡ Free · TESTE', 'O modo Free é ap
 assert.equal($('real-plan-pill').textContent, '👑 Premium original', 'Premium original não é apagado');
 assert.equal($('preview-plan-note').hidden, false, 'Mostra aviso de teste ativo');
 assert.match($('home-plan-info').textContent, /30 minutos grátis/, 'Free mostra saldo de 30 minutos');
-assert.match($('profile-music').textContent, /recurso Premium/, 'Modo Free bloqueia música Premium');
+assert.match($('profile-music').textContent, /preparação/, 'Free tem a mesma disponibilidade de Spotify');
 assert.equal($('rooms-create').disabled, true, 'Modo Free bloqueia criação de salas');
 assert.equal($('rooms-blind').disabled, true, 'Modo Free bloqueia Conversa às Cegas');
 $('chat-text-color').fire('click');
@@ -542,7 +542,7 @@ assert.equal($('rooms-create').disabled, false, 'Premium teste libera criação'
 assert.equal($('wallpaper-profile-open').hidden, false, 'Premium teste libera fundo personalizado');
 assert.equal(bodyClasses.has('premium-wallpaper-active'), true, 'Fundo salvo retorna ao alternar para Premium');
 assert.equal($('rooms-blind').disabled, false, 'Premium teste libera Conversa às Cegas');
-assert.match($('profile-music').textContent, /Música para teste/, 'Premium teste libera música');
+assert.match($('profile-music').textContent, /preparação/, 'Plano teste não ativa Spotify');
 nav.find(node => node.dataset.view === 'salas').fire('click');
 await flush();
 for (const card of $('rooms-list').children) {
