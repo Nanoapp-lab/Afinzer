@@ -10,6 +10,7 @@ export function billingDiagnostic(r){
 export function orderErrorMessage(error){
  const code=error?.message||'';
  const messages={
+ MP_PLAN_UNVERIFIED:'Não foi possível confirmar que o plano pertence à aplicação vendedora de teste. Checkout bloqueado.',
  MP_TEST_BUYER_INVALID:'Informe um endereço de e-mail válido, diferente do vendedor. Não é necessário criar uma conta de teste.',
  MP_TEST_ORDER_ID:'Identificador retornado não corresponde a um pedido de teste. Checkout bloqueado.',
  MP_SELLER_MISMATCH:'O vendedor do pedido diverge do vendedor de teste. Checkout bloqueado.',
@@ -26,7 +27,7 @@ export function orderErrorMessage(error){
  MP_RESPONSE_UNCONFIRMED:'Resposta não confirmada. Consulte a tentativa antes de criar outro pedido.'
  };
  if(Object.hasOwn(messages,code))return messages[code];
- if(/^MP_(ORDER|SEARCH)_HTTP_[1-5][0-9]{2}$/.test(code))return 'Mercado Pago retornou HTTP '+code.slice(-3)+'. Consulte a tentativa original; nenhum plano foi alterado.';
+ if(/^MP_(ORDER|SEARCH|PLAN)_HTTP_[1-5][0-9]{2}$/.test(code))return 'Mercado Pago retornou HTTP '+code.slice(-3)+'. Consulte a tentativa original; nenhum plano foi alterado.';
  return 'Operação não confirmada. Nenhum plano foi alterado. Consulte a tentativa original.';
 }
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -58,7 +59,7 @@ export function initBillingSandbox({authenticated,user}){
  const save=()=>{const v=JSON.stringify(record);try{localStorage.setItem(key,v);}catch{}try{sessionStorage.setItem(key,v);}catch{}};
  const call=(action,extra={})=>authenticated('/functions/v1/afinzer-pagamentos-teste',{method:'POST',body:JSON.stringify({action,...extra})});
  const experimentKey=key+'_anonymous_orders_v2';
- const sync=()=>{$('billing-buyer-create').disabled=busy||!ready;$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
+ const sync=()=>{$('billing-plan-create').disabled=busy;$('billing-buyer-create').disabled=busy||!ready;$('billing-create').disabled=busy||!ready||!!record.id;$('billing-check').disabled=busy||!ready;$('billing-recover').disabled=busy||!ready;$('billing-reset').disabled=busy||!record.id;$('billing-diagnostic').disabled=busy;};
  const clearCheckout=()=>{const a=$('billing-checkout');a.hidden=true;a.removeAttribute('href');$('billing-checkout-area').hidden=true;};
  const run=async fn=>{if(busy)return;busy=true;sync();try{await fn();}catch(error){clearCheckout();$('billing-status').textContent=orderErrorMessage(error);}finally{busy=false;sync();}};
  function display(r,attempt=record.attempt){
@@ -76,6 +77,18 @@ export function initBillingSandbox({authenticated,user}){
    if(r?.not_found===true&&r.environment==='test'&&r.premium_activated===false){$('billing-status').textContent='Pedido não localizado para esta referência. Confira o ID ou a referência original; nenhum pedido foi criado.';return;}
    display(r,candidate.attempt);
  }
+ $('billing-plan-create').addEventListener('click',()=>void run(async()=>{
+   const status=$('billing-plan-status'),link=$('billing-plan-checkout');
+   link.hidden=true;link.removeAttribute('href');status.textContent='Validando ambiente e preparando plano fictício…';
+   try{
+     const d=billingDiagnostic(await call('diagnostico'));if(!d.ready){status.textContent=d.message;return;}
+     const r=await call('plano_teste');
+     if(r?.environment!=='test'||r?.premium_activated!==false||r?.mode!=='subscription_plan'||r.amount!=='9.90'||r.frequency!==1||r.repetitions!==2)throw Error('MP_PLAN_UNVERIFIED');
+     const u=new URL(r.checkout);
+     if(u.origin!=='https://www.mercadopago.com.br'||u.pathname!=='/subscriptions/checkout'||u.searchParams.get('preapproval_plan_id')!==r.id||u.username||u.password)throw Error('MP_PLAN_UNVERIFIED');
+     link.href=u.href;link.hidden=false;status.textContent='Plano fictício confirmado. Nenhum pagamento ou assinatura foi autorizado ainda.';
+   }catch(e){status.textContent=orderErrorMessage(e);}
+ }));
  $('billing-diagnostic').addEventListener('click',()=>void run(async()=>{ready=false;clearCheckout();const r=await call('diagnostico');const result=billingDiagnostic(r);ready=result.ready;$('billing-status').textContent=result.message;if(ready){record=stored()||record;if(record.id){$('billing-status').textContent=result.message+' O pedido antigo foi preservado. Clique no novo teste anônimo para gerar o checkout correto.';}}}));
  $('billing-create').addEventListener('click',()=>void run(async()=>{if(!ready)return;record=stored()||record;if(record.id){await consult(record);return;}save();display(await call('criar',{attempt:record.attempt}));}));
  $('billing-buyer-create').addEventListener('click',()=>void run(async()=>{

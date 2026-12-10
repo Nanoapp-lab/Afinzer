@@ -1,3 +1,4 @@
+import {PLAN_REASON,planBody,validatedTestPlan} from './subscription-plans.mjs';
 import {testSeller,orderBody,validatedOrder,UUID,TEST_ORDER,APP_ID,OrderValidationError,validTestBuyer} from './orders.mjs';
 const base=Deno.env.get('SUPABASE_URL')||'';
 function publicKey(){try{return Deno.env.get('SUPABASE_ANON_KEY')||JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||'';}catch{return '';}}
@@ -20,7 +21,7 @@ Deno.serve(async req=>{
    if(!admin.ok||await admin.json()!==true)return reply(403,{error:'Apenas administração'});
    const raw=await req.text();if(raw.length>4000)return reply(413,{error:'Solicitação inválida'});
    const input=JSON.parse(raw);
-   if(!['diagnostico','criar','criar_com_comprador','criar_anonimo','consultar','recuperar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
+   if(!['diagnostico','criar','criar_com_comprador','criar_anonimo','plano_teste','consultar','recuperar'].includes(input?.action))return reply(400,{error:'Ação inválida'});
    const token=Deno.env.get('MERCADO_PAGO_TEST_ACCESS_TOKEN')||'';
    const seller=Deno.env.get('MERCADO_PAGO_TEST_SELLER_ID')||'';
    const armed=Deno.env.get('MERCADO_PAGO_ENABLE_SANDBOX')==='true';
@@ -35,9 +36,23 @@ Deno.serve(async req=>{
    const status={...diagnostic,verified,credential_responded:true,sandbox_enabled:verified&&armed};
    if(input.action==='diagnostico')return reply(200,status);
    if(!verified||!armed)return reply(403,{error:'Sandbox bloqueado: confirme o vendedor de teste e habilite somente o teste'});
-   if(!UUID.test(input.attempt||''))return reply(400,{error:'Identificador inválido'});
+   if(input.action!=='plano_teste'&&!UUID.test(input.attempt||''))return reply(400,{error:'Identificador inválido'});
    const expectedApp=Deno.env.get('MERCADO_PAGO_TEST_APP_ID')||APP_ID;
    if(!/^[0-9]+$/.test(expectedApp))return reply(403,{error:'MP_APP_CONFIG_INVALID'});
+   if(input.action==='plano_teste'){
+     // Reuse the same dedicated test plan; this endpoint never creates a subscription or charge.
+     const query=new URLSearchParams({q:PLAN_REASON});
+     const search=await fetch('https://api.mercadopago.com/preapproval_plan/search?'+query,{headers:mpHeaders,redirect:'error',signal:AbortSignal.timeout(12000)});
+     if(!search.ok)return reply(502,{error:'MP_PLAN_HTTP_'+search.status});
+     const data=await search.json();
+     if(!Array.isArray(data.results)||!Number.isInteger(data.paging?.total)||data.paging.total>data.results.length)return reply(409,{error:'MP_PLAN_UNVERIFIED'});
+     const matches=data.results.filter((p: any)=>p.reason===PLAN_REASON);
+     if(matches.length>1)return reply(409,{error:'MP_PLAN_UNVERIFIED'});
+     if(matches.length===1)return reply(200,validatedTestPlan(matches[0],seller,expectedApp));
+     const created=await fetch('https://api.mercadopago.com/preapproval_plan',{method:'POST',headers:mpHeaders,body:JSON.stringify(planBody()),redirect:'error',signal:AbortSignal.timeout(15000)});
+     if(!created.ok){console.warn('afinzer sandbox: plan HTTP '+created.status);return reply(502,{error:'MP_PLAN_HTTP_'+created.status});}
+     return reply(200,validatedTestPlan(await created.json(),seller,expectedApp));
+   }
    let result;
    if(input.action==='recuperar'){
      // Read-only: locate the same attempt, even when the original response was lost.
