@@ -9,6 +9,21 @@ using System.Text.Json;
 using Windows.Media;
 using Windows.Media.Control;
 
+if (args.Length==1 && args[0]=="--self-test") {
+    const string tagged = """{"state":"playing","information":{"category":{"meta":{"title":"Born to Try","artist":"Delta Goodrem"}}}}""";
+    const string file = """{"state":"playing","information":{"category":{"meta":{"filename":"Delta Goodrem - Born to Try.mp3"}}}}""";
+    const string privatePath = """{"state":"playing","information":{"category":{"meta":{"filename":"C:/Private/song.mp3"}}}}""";
+    const string url = """{"state":"playing","information":{"category":{"meta":{"filename":"https://example.org/song.mp3"}}}}""";
+    if(ReadVlc(tagged,false)?.Title!="Born to Try" || ReadVlc(tagged,false)?.Artist!="Delta Goodrem" ||
+       ReadVlc(file,false)!=null || ReadVlc(file,true)?.Title!="Delta Goodrem - Born to Try" ||
+       ReadVlc(privatePath,true)!=null || ReadVlc(url,true)!=null ||
+       ReadVlc(tagged.Replace("playing","paused"),true)!=null ||
+       ReadVlc("{}",true)!=null || !IsVlc("C:\\Program Files\\VideoLAN\\VLC\\vlc.exe") ||
+       !AllowedWindows("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic") || AllowedWindows("Spotify.exe"))
+       throw new Exception("Media parser self-test failed");
+    Console.WriteLine("Media parser self-tests passed.");
+    return;
+}
 Console.OutputEncoding = Encoding.UTF8;
 Console.Title = "Afinzer Music — piloto";
 Console.WriteLine("Afinzer Music | Somente título e artista. Nenhum áudio ou histórico.");
@@ -42,12 +57,15 @@ try {
     try { manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); }
     catch { Console.WriteLine("Sessões de mídia do Windows indisponíveis."); }
     bool useVlcHttp = false;
+    bool allowFileName = false;
     if (source == "vlc" && !(manager?.GetSessions().Any(s => IsVlc(s.SourceAppUserModelId)) ?? false)) {
         Console.WriteLine("O VLC não informou uma sessão de mídia ao Windows neste momento.");
         Console.Write("Deseja abrir uma janela VLC com integração local alternativa? [s/N]: ");
         useVlcHttp = string.Equals(Console.ReadLine()?.Trim(),"s",StringComparison.OrdinalIgnoreCase);
     }
     if (useVlcHttp) {
+        Console.Write("Se o arquivo não tiver título, autoriza mostrar seu nome sem extensão nem pasta? [s/N]: ");
+        allowFileName=string.Equals(Console.ReadLine()?.Trim(),"s",StringComparison.OrdinalIgnoreCase);
         var candidates = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VideoLAN", "VLC", "vlc.exe"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "VideoLAN", "VLC", "vlc.exe") };
         var exe = candidates.FirstOrDefault(File.Exists);
         if (exe == null) { Console.WriteLine("VLC não encontrado nos locais padrão."); return; }
@@ -63,6 +81,7 @@ try {
         Console.WriteLine("O conector consultará as sessões de mídia do Windows. Abra o player escolhido e reproduza uma faixa.");
     }
     string? previous = null;
+    string diagnostic = "";
     while (!stop.IsCancellationRequested) {
         Media? media = null;
         try {
@@ -72,15 +91,14 @@ try {
                 req.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(":" + password)));
                 using var resp = await http.SendAsync(req, stop.Token);
                 if (resp.IsSuccessStatusCode) {
-                    using var json = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(stop.Token));
-                    var root = json.RootElement;
-                    if (Get(root,"state") == "playing" && root.TryGetProperty("information",out var info) && info.TryGetProperty("category",out var cat) && cat.TryGetProperty("meta",out var meta)) {
-                        var title = Clean(Get(meta,"title"));
-                        if (title.Length > 0) media = new Media(title,Clean(Get(meta,"artist")),"vlc","media");
-                    }
-                }
+                    var json=await resp.Content.ReadAsStringAsync(stop.Token);
+                    media=ReadVlc(json,allowFileName);
+                    using var state=JsonDocument.Parse(json);
+                    diagnostic=Get(state.RootElement,"state")=="playing"?"VLC tocando, mas sem título compartilhável. Confira as informações da mídia.":"VLC aguardando reprodução.";
+                } else diagnostic="Interface local do VLC: HTTP "+(int)resp.StatusCode;
             } else if (manager != null) {
                 var current = manager.GetSessions().FirstOrDefault(s => (source=="vlc"?IsVlc(s.SourceAppUserModelId):AllowedWindows(s.SourceAppUserModelId)) && s.GetPlaybackInfo()?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
+                diagnostic=current==null?"O Windows não informou reprodução do player escolhido.":"O Windows informou reprodução, mas ainda não há título."; 
                 if (current != null) {
                     var props = await current.TryGetMediaPropertiesAsync();
                     var title = Clean(props.Title);
@@ -88,8 +106,8 @@ try {
                 }
             }
         } catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
-        catch { /* No stale media after a failed read. */ }
-        var display = media == null ? "Nenhuma mídia compatível em reprodução." : $"Reproduzindo: {media.Title}" + (media.Artist.Length>0 ? $" — {media.Artist}" : "") + $" | {media.Source}";
+        catch { diagnostic="Não foi possível ler a sessão do player. A música anterior não será mantida."; }
+        var display = media == null ? (diagnostic.Length>0?diagnostic:"Nenhuma mídia compatível em reprodução.") : $"Reproduzindo: {media.Title}" + (media.Artist.Length>0 ? $" — {media.Artist}" : "") + $" | {media.Source}";
         if (previous != display) { Console.WriteLine(display); previous = display; }
         if(sharing && (media!=sent || DateTime.UtcNow-lastPublish>TimeSpan.FromSeconds(15))){
             try {
@@ -108,6 +126,18 @@ finally {
     vlc?.Dispose();
 }
 Console.WriteLine("Diagnóstico encerrado.");
+static Media? ReadVlc(string json,bool allowFileName) {
+    using var doc=JsonDocument.Parse(json);
+    var root=doc.RootElement;
+    if(Get(root,"state")!="playing"||!root.TryGetProperty("information",out var info)||!info.TryGetProperty("category",out var cat)||!cat.TryGetProperty("meta",out var meta))return null;
+    var title=Clean(Get(meta,"title"));
+    if(title.Length==0&&allowFileName){
+        var file=Clean(Get(meta,"filename"));
+        if(file.IndexOf(':')<0 && new[]{".mp3",".flac",".wav",".m4a",".ogg",".opus",".aac",".mp4",".mkv",".avi",".webm",".mov",".wma"}.Contains(Path.GetExtension(file).ToLowerInvariant()))
+            title=Clean(Path.GetFileNameWithoutExtension(file));
+    }
+    return title.Length==0?null:new Media(title,Clean(Get(meta,"artist")),"vlc","media");
+}
 static bool IsVlc(string? source) {
     var s=(source??"").ToLowerInvariant();
     return s=="vlc.exe" || s.EndsWith("\\vlc.exe") || s=="videolan.vlc" || s.StartsWith("videolan.vlc_") || s.StartsWith("videolan.vlc.");

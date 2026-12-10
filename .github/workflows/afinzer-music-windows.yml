@@ -2,7 +2,7 @@ name: Afinzer Music Windows
 on:
   workflow_dispatch:
   push:
-    branches: [feature/afinzer-music-pilot, feature/afinzer-music-sharing, fix/music-experiencia-simples]
+    branches: [feature/afinzer-music-pilot, feature/afinzer-music-sharing, fix/music-experiencia-simples, fix/music-captura-validada]
     paths: ['connectors/windows/**', '.github/workflows/afinzer-music-windows.yml']
 permissions:
   contents: read
@@ -17,6 +17,9 @@ jobs:
       - name: Confirm executable
         shell: pwsh
         run: if (-not (Test-Path music-build/AfinzerMusic.exe)) { throw "Executável ausente" }
+      - name: Verify media metadata and privacy
+        shell: pwsh
+        run: ./music-build/AfinzerMusic.exe --self-test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Afinzer-Music-Windows-x64
