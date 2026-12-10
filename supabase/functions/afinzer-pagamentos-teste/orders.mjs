@@ -8,7 +8,7 @@ export function testSeller(me, expected){
     String(me?.id)===expected && me?.site_id==='MLB' &&
     Array.isArray(me?.tags) && me.tags.includes('test_user');
 }
-export function validTestBuyer(email){return typeof email==='string' && /^(?:test_user_|testuser)[0-9]{1,40}@testuser\.com$/i.test(email);}
+export function validTestBuyer(email){return typeof email==='string' && email.length<=254 && /^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(email);}
 export function orderBody(attempt, buyer=null){
   if(!UUID.test(attempt))throw Error('Tentativa inválida');
   if(buyer!==null&&!validTestBuyer(buyer))throw Error('MP_TEST_BUYER_INVALID');
