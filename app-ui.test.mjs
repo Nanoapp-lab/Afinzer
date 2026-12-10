@@ -334,10 +334,11 @@ assert.deepEqual(writes[0].params, {
 assert.ok(new Date(writes[0].expira_em).getTime() > Date.now(), 'Servidor registra data futura para encerrar a sala');
 assert.match(writes[0].id, /^public:assunto_[0-9a-f-]{36}$/, 'ID de sala segue o padrão Android');
 
-$('rooms-create').fire('click');
-$('create-room-type').value = 'cidade';
-$('create-room-type').fire('change');
+filters.find(node => node.dataset.roomFilter === 'cidade').fire('click');
 await flush();
+$('rooms-create').fire('click');
+await flush();
+assert.equal($('create-room-type').value, 'cidade', 'Criar na aba Cidade já seleciona sala por cidade');
 assert.equal($('create-room-city-fields').hidden, false, 'Campo UF/cidade aparece ao escolher sala por cidade');
 assert.equal($('create-room-detail').readOnly, true, 'Cidade não aceita texto livre enquanto a lista está disponível');
 assert.equal($('create-room-city-state').children.length, 28, 'Lista contém todas as 27 UFs');
@@ -357,6 +358,9 @@ assert.deepEqual(writes[1].params, {
   p_nome: 'Amizades em Sorocaba', p_tipo: 'cidade', p_cidade: 'Sorocaba - SP', p_assunto: '', p_duracao_horas: 24
 }, 'Criação de sala por cidade chama a mesma RPC com a cidade correta');
 assert.match(writes[1].id, /^public:cidade_[0-9a-f-]{36}$/, 'Servidor cria identificador válido de sala por cidade');
+assert.ok(find($('rooms-list'), node => node.textContent === 'Amizades em Sorocaba'), 'Sala recém-criada aparece na lista');
+assert.ok(find($('rooms-list'), node => node.textContent === 'Conversa legal'), 'Após criação, volta para Todas e mantém outros tipos visíveis');
+assert.match($('rooms-feedback').textContent, /Sala por cidade criada com sucesso/, 'Confirmação permanece após recarregar lista');
 
 $('rooms-blind').fire('click');
 await flush();

@@ -584,7 +584,7 @@ function renderRooms() {
   rows.forEach(appendRoom);
   updateRoomCountdowns();
 }
-async function loadRooms() {
+async function loadRooms(successMessage = '') {
   const thisRequest = ++roomsRequest;
   friendly('Carregando salas…', false, 'rooms-feedback');
   try {
@@ -599,11 +599,11 @@ async function loadRooms() {
     if (!Array.isArray(rows)) throw new Error('Consulta de salas incompleta');
     roomsHasNext = rows.length > ROOMS_PAGE_SIZE;
     allRooms = rows.slice(0, ROOMS_PAGE_SIZE);
-    friendly('', false, 'rooms-feedback');
+    friendly(successMessage, false, 'rooms-feedback');
     renderRooms();
   } catch {
     if (thisRequest !== roomsRequest) return;
-    friendly('Não foi possível carregar as salas. Tente novamente ao voltar para esta tela.', true, 'rooms-feedback');
+    friendly(successMessage ? `${successMessage} Não foi possível atualizar a lista agora. Reabra Salas para conferir.` : 'Não foi possível carregar as salas. Tente novamente ao voltar para esta tela.', true, 'rooms-feedback');
   }
 }
 async function createRoom(event) {
@@ -644,8 +644,15 @@ async function createRoom(event) {
     }
     $('create-room-dialog').close();
     $('create-room-form').reset();
-    friendly(`Sala criada com validade de ${duration} horas! Ela também aparecerá no aplicativo.`, false, 'rooms-feedback');
-    await loadRooms();
+    // A criação deve aparecer mesmo quando o filtro, busca ou página anterior não corresponde.
+    clearTimeout(roomSearchTimer);
+    roomFilter = 'todas';
+    roomSearch = '';
+    $('rooms-search').value = '';
+    roomsPage = 1;
+    allRooms = [result, ...allRooms.filter(room => room.id !== result.id)];
+    renderRooms();
+    await loadRooms(`Sala ${type === 'cidade' ? 'por cidade' : 'por assunto'} criada com sucesso: ${name} · ${duration}h. Ela também aparecerá no aplicativo.`);
   } catch (error) {
     console.error('Falha ao criar sala:', error);
     feedback.textContent = /duplicate|unique/i.test(error?.message || '')
@@ -1120,7 +1127,7 @@ export async function initWebApp(context) {
   }
   function resetRoomDialog() {
     $('create-room-form').reset();
-    $('create-room-type').value = 'assunto';
+    $('create-room-type').value = roomFilter === 'cidade' ? 'cidade' : 'assunto';
     configureRoomType();
   }
   $('app-home').addEventListener('click', () => showView('inicio'));
@@ -1168,7 +1175,7 @@ export async function initWebApp(context) {
     $('create-room-dialog').showModal();
   });
   $('rooms-rules').addEventListener('click', () => window.alert(
-    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Global e as salas por assunto.\n\nPremium: Chat Global e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 24 horas, conforme a configuração do servidor. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
+    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Global e as salas por assunto.\n\nPremium: Chat Global e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 3, 6, 12 ou 24 horas, conforme a duração escolhida. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
   ));
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
   $('create-room-type').addEventListener('change', configureRoomType);
