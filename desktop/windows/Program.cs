@@ -26,6 +26,7 @@ internal sealed class MainWindow : Form {
   Shown+=async(_,_)=>await Start();
  }
  internal static bool Trusted(string? value) => Uri.TryCreate(value,UriKind.Absolute,out var u)&&u.Scheme=="https"&&u.IsDefaultPort&&string.IsNullOrEmpty(u.UserInfo)&&(u.Host=="afinzer.com.br"||u.Host=="www.afinzer.com.br");
+ static bool DownloadPage(string? value)=>Trusted(value)&&new Uri(value!).AbsolutePath is "/downloads/AfinzerSetup.exe" or "/downloads/SHA256.txt";
  static bool AppPage(string? value)=>Trusted(value)&&new Uri(value!).AbsolutePath=="/app.html";
  async Task Start(){
   try{
@@ -33,8 +34,8 @@ internal sealed class MainWindow : Form {
    var env=await CoreWebView2Environment.CreateAsync(null,folder);
    await browser.EnsureCoreWebView2Async(env);
    var core=browser.CoreWebView2; core.Settings.AreHostObjectsAllowed=false;core.Settings.AreDevToolsEnabled=false;core.Settings.IsWebMessageEnabled=true;
-   core.NavigationStarting+=(_,e)=>{if(!Trusted(e.Uri)){e.Cancel=true; if(e.IsUserInitiated)OpenExternal(e.Uri);}};
-   core.NewWindowRequested+=(_,e)=>{e.Handled=true;if(e.IsUserInitiated){if(Trusted(e.Uri))core.Navigate(e.Uri);else OpenExternal(e.Uri);}};
+   core.NavigationStarting+=(_,e)=>{if(DownloadPage(e.Uri)){e.Cancel=true;if(e.IsUserInitiated)OpenExternal(e.Uri);return;}if(!Trusted(e.Uri)){e.Cancel=true; if(e.IsUserInitiated)OpenExternal(e.Uri);}};
+   core.NewWindowRequested+=(_,e)=>{e.Handled=true;if(e.IsUserInitiated){if(DownloadPage(e.Uri))OpenExternal(e.Uri);else if(Trusted(e.Uri))core.Navigate(e.Uri);else OpenExternal(e.Uri);}};
    core.PermissionRequested+=(_,e)=>{e.State=CoreWebView2PermissionState.Deny;};
    core.WebMessageReceived+=async(_,e)=>await Receive(e);
    core.NavigationCompleted+=(_,e)=>{loading.Visible=!e.IsSuccess;if(!e.IsSuccess)loading.Text="Não foi possível conectar. Verifique a internet e reabra o Afinzer.";};
