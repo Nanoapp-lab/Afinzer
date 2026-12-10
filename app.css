@@ -502,3 +502,8 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 
 /* Oito destinos no celular, duas linhas legíveis em telas estreitas. */
 @media(max-width:700px){.app-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.app-layout{padding-bottom:178px}.nav-item{min-height:60px;font-size:.66rem}.nav-icon-wrap{width:30px;height:30px}}
+
+/* Ícones com volume: preservar proporções e leitura dos rótulos. */
+.nav-icon-wrap img{width:40px;height:40px;filter:drop-shadow(0 2px 4px #0e071c80)}
+.nav-label{min-width:0;line-height:1.25}
+@media(max-width:700px){.nav-icon-wrap img{width:28px;height:28px}.nav-item[data-view=responde] .nav-label{font-size:.59rem;line-height:1.1}}
