@@ -20,14 +20,14 @@ create index afinzer_music_live_lease on afinzer_music_private.live(lease_until)
 create function afinzer_music_private.session_ok(u uuid,s uuid) returns boolean language sql stable security invoker set search_path='' as $$
  select u is not null and s is not null and exists(select 1 from auth.sessions a where a.id=s and a.user_id=u and (a.not_after is null or a.not_after>now()))
  and exists(select 1 from public.usuarios p where p.id=u and p.data_nascimento <= (current_date-interval '18 years')::date)
- and not private.moderacao_conta_restrita(u)
+ and not coalesce(private.moderacao_conta_restrita(u),true)
 $$;
 revoke all on function afinzer_music_private.session_ok(uuid,uuid) from public,anon,authenticated;
 
 create function afinzer_music_private.pair(p_hash text,p_source text) returns boolean language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); s uuid:=nullif(auth.jwt()->>'session_id','')::uuid;
 begin
- if not afinzer_music_private.session_ok(u,s) or p_hash is null or p_hash !~ '^[a-f0-9]{64}$' or p_source is null or p_source not in ('vlc','windows','youtube') then return false; end if;
+ if not coalesce(afinzer_music_private.session_ok(u,s),false) or p_hash is null or p_hash !~ '^[a-f0-9]{64}$' or p_source is null or p_source not in ('vlc','windows','youtube') then return false; end if;
  delete from afinzer_music_private.live where lease_until<=now() or pair_until<=now();
  insert into afinzer_music_private.live(uid,sid,key_hash,source,lease_until,pair_until)
  values(u,s,p_hash,p_source,now()+interval '90 seconds',now()+interval '2 hours')
@@ -37,7 +37,7 @@ end $$;
 create function afinzer_music_private.renew(p_hash text) returns boolean language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); s uuid:=nullif(auth.jwt()->>'session_id','')::uuid;
 begin
- if not afinzer_music_private.session_ok(u,s) then return false; end if;
+ if not coalesce(afinzer_music_private.session_ok(u,s),false) then return false; end if;
  update afinzer_music_private.live set lease_until=least(pair_until,now()+interval '90 seconds'),
  title=case when track_until>now() then title end,artist=case when track_until>now() then artist end,kind=case when track_until>now() then kind end
  where uid=u and sid=s and key_hash=p_hash and lease_until>now() and pair_until>now();
@@ -66,7 +66,7 @@ end $$;
 create function afinzer_music_private.visible(p_ids uuid[]) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare u uuid:=auth.uid(); s uuid:=nullif(auth.jwt()->>'session_id','')::uuid;
 begin
- if not afinzer_music_private.session_ok(u,s) or p_ids is null or cardinality(p_ids)>100 then return '[]'::jsonb; end if;
+ if not coalesce(afinzer_music_private.session_ok(u,s),false) or p_ids is null or cardinality(p_ids)>100 then return '[]'::jsonb; end if;
  return (select coalesce(jsonb_agg(jsonb_build_object('usuario_id',l.uid,'source',l.source,'title',l.title,'artist',l.artist,'kind',l.kind,'expires_at',least(l.track_until,l.lease_until,l.pair_until))),'[]'::jsonb)
  from afinzer_music_private.live l join public.usuarios p on p.id=l.uid
  where l.uid=any(p_ids) and l.title is not null and l.track_until>now() and l.lease_until>now() and l.pair_until>now()

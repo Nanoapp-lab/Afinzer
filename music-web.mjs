@@ -19,9 +19,9 @@ export function initLocalMusic(api){
  const $=id=>document.getElementById(id);
  const consent=$('local-music-consent'),source=$('local-music-source'),start=$('local-music-start'),stop=$('local-music-stop'),key=$('local-music-key'),copy=$('local-music-copy'),status=$('local-music-status'),track=$('local-music-current');
  if(!consent||!source||!start||!stop||!key||!copy||!status||!track)return;
- let p=read(),busy=false,code='',lastRenew=0,closed=false;
+ let p=read(),busy=false,code='',lastRenew=0,closed=false,timer=null;
  if(p?.uid!==api.user.id||!/^[a-f0-9]{64}$/.test(p?.hash||''))p=null;
- const sync=()=>{start.disabled=busy||!consent.checked||!!p;source.disabled=!!p||busy;consent.disabled=!!p||busy;stop.disabled=busy||!p;key.hidden=!code;copy.hidden=!code;key.value=code;};
+ const sync=()=>{if(p&&!timer)timer=setInterval(()=>void tick(),15000);if(!p&&timer){clearInterval(timer);timer=null;}start.disabled=busy||!consent.checked||!!p;source.disabled=!!p||busy;consent.disabled=!!p||busy;stop.disabled=busy||!p;key.hidden=!code;copy.hidden=!code;key.value=code;};
  async function end(){
    busy=true;sync();try{if(!await call(api,'stop'))throw Error('stop');status.textContent='Compartilhamento desativado.';}catch{status.textContent='Conector desativado nesta aba. A publicação expira automaticamente.';}
    finally{p=null;code='';save(null);consent.checked=false;renderMusicTrack(track,null);busy=false;sync();}
@@ -45,5 +45,5 @@ export function initLocalMusic(api){
  });
  if(p){source.value=p.source;consent.checked=true;}sync();if(p)void tick();
  // Lease requires the authenticated page to keep renewing; no account access token leaves it.
- setInterval(()=>void tick(),15000);window.addEventListener('pagehide',()=>{closed=true;});
+ window.addEventListener('pagehide',()=>{closed=true;if(timer){clearInterval(timer);timer=null;}});window.addEventListener('pageshow',()=>{closed=false;sync();if(p)void tick();});
 }
