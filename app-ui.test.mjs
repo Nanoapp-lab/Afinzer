@@ -82,6 +82,7 @@ const directSent = [];
 const deletedMessages = [];
 const directMessages = [{ id: 'm-1', remetente_id: 'beatriz-teste', conteudo: 'Olá!', created_at: new Date().toISOString() }];
 const timeActions = [];
+const publicTimeActions = [];
 let blindPublished = null;
 let blindChatSent = '';
 const blindMessages = [{ id: 'blind-1', minha: true, texto: 'Boa noite!' }];
@@ -167,6 +168,7 @@ const api = {
       assert.ok(['ping','sair'].includes(args.p_acao));
       return args.p_acao === 'sair' ? [] : [{ id: uid, nome: 'Pessoa Teste', cor_nome: '#FF80AB', estado: 'Online' }, ...(liveOther?[{id:'outra-pessoa',nome:'Outro',estado:'Online'}]:[])];
     }
+    if (path.includes('/rpc/tempo_chat_global')) { publicTimeActions.push(JSON.parse(opts.body)); return {permitido:true,premium:premiumActive,segundos_restantes:premiumActive?86400:1800}; }
     if (path.includes('/rpc/tempo_assunto_compartilhado')) {
       timeActions.push(JSON.parse(opts.body));
       return { permitido: true, premium: false, segundos_restantes: 1800 };
@@ -599,4 +601,25 @@ const switchCount = planSwitches.length;
 $('preview-plan').fire('change', { target: { value: 'premium' } });
 await flush();
 assert.equal(planSwitches.length, switchCount, 'Conta não autorizada não pode solicitar mudança de plano');
+rooms.unshift({id:'public:cidade_internacional',nome:'Amizades Lisboa',assunto:'Cidade',cidade:'INT:PT | Portugal | Lisboa | Português',criador_id:uid,expira_em:tomorrow,duracao_horas:24});
+nav.find(node=>node.dataset.view==='internacionais').fire('click'); await flush();
+assert.equal($('rooms-title').textContent,'Salas internacionais');
+assert.ok(find($('rooms-list'),node=>node.textContent==='Amizades Lisboa'));
+assert.equal(find($('rooms-list'),node=>node.textContent==='Leitura'),null);
+$('rooms-create').fire('click');
+assert.equal($('create-room-type').value,'internacional');
+$('create-room-dialog').close();
+nav.find(node=>node.dataset.view==='salas').fire('click'); await flush();
+assert.equal($('rooms-title').textContent,'Salas brasileiras');
+assert.equal(find($('rooms-list'),node=>node.textContent==='Amizades Lisboa'),null);
+nav.find(node=>node.dataset.view==='nacional').fire('click'); $('open-national').fire('click'); await flush();
+assert.equal($('chat-title').textContent,'Chat Nacional BR');
+$('chat-input').value='Teste nacional'; await $('chat-form').fire('submit'); await flush();
+assert.equal(sentMessages.at(-1).sala_id,'Global');
+nav.find(node=>node.dataset.view==='mundial').fire('click'); await flush(); $('open-global').fire('click'); await flush();
+assert.equal($('chat-title').textContent,'Chat Mundial');
+$('chat-input').value='Teste mundial'; await $('chat-form').fire('submit'); await flush();
+assert.equal(sentMessages.at(-1).sala_id,'Mundial');
+assert.ok(publicTimeActions.filter(x=>x.p_acao==='entrar').length>=2);
+nav.find(node=>node.dataset.view==='perfil').fire('click'); await flush();
 console.log('OK: alternância real Free/Premium/original, recursos por plano, salas paginadas, criação, cor do nome e Conversa às Cegas com RPCs.');
