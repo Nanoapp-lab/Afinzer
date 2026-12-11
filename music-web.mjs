@@ -38,7 +38,7 @@ function initDesktopMusic(api,bridge,track,header){
  const read=()=>new Promise(resolve=>{
    const id=crypto.randomUUID(); const timeout=setTimeout(()=>{pending=null;resolve({media:null,diagnostic:'bridge-timeout'})},4500);
    pending={id,resolve:v=>{clearTimeout(timeout);pending=null;resolve(v)}};
-   try{bridge.postMessage({type:'afinzer-media-read',id})}catch{pending.resolve({media:null,diagnostic:'bridge-timeout'})}
+   try{bridge.postMessage({type:'afinzer-media-read',id,allowPlayerWindow:enabled.checked})}catch{pending.resolve({media:null,diagnostic:'bridge-timeout'})}
  });
  bridge.addEventListener('message',e=>{if(pending&&e.data?.type==='afinzer-media-result'&&e.data.id===pending.id)pending.resolve({media:desktopMediaValid(e.data.media)?e.data.media:null,diagnostic:e.data.diagnostic||'no-session'})});
  const push=async(p,t)=>{
@@ -56,7 +56,7 @@ function initDesktopMusic(api,bridge,track,header){
     if(pair&&lastMedia){try{await push(pair,null)}catch{}lastMedia='';}
     if(pair&&Date.now()-lastRenew>25000){try{if(await call(api,'renew',{p_hash:pair.hash})===true)lastRenew=Date.now();else pair=null;}catch{pair=null;}}
     if(gen!==generation)return;
-    render(null);status.textContent=({'bridge-timeout':'O aplicativo Windows não respondeu à consulta de música.','no-session':'O Windows não informou uma sessão de VLC ou Media Player compatível.','not-playing':'Player encontrado, mas não está reproduzindo.','no-metadata':'Player reproduzindo, mas o Windows não forneceu um título compartilhável.','metadata-error':'O Windows não conseguiu ler os dados da faixa.','windows-error':'Não foi possível acessar as sessões de mídia do Windows.'})[result.diagnostic]||'Nenhuma faixa compatível recebida.';return;
+    render(null);status.textContent=({'bridge-timeout':'O aplicativo Windows não respondeu à consulta de música.','no-session':'O Windows não informou uma sessão compatível. Confira se está usando a versão 0.1.4 ou mais recente.','vlc-no-title':'VLC sem título de faixa reconhecível.','vlc-no-sound':'VLC encontrado, mas sem atividade sonora detectada.','vlc-meter-error':'Não foi possível consultar a atividade sonora do VLC.','vlc-ambiguous':'Mais de um VLC está reproduzindo; nenhuma faixa foi compartilhada.','windows-no-title':'Media Player clássico não forneceu título de faixa reconhecível.','windows-no-sound':'Media Player encontrado, mas sem atividade sonora detectada.','windows-meter-error':'Não foi possível consultar a atividade sonora do Media Player.','windows-ambiguous':'Mais de um Media Player está reproduzindo; nenhuma faixa foi compartilhada.','not-playing':'Player encontrado, mas não está reproduzindo.','no-metadata':'Player reproduzindo, mas o Windows não forneceu um título compartilhável.','metadata-error':'O Windows não conseguiu ler os dados da faixa.','windows-error':'Não foi possível acessar as sessões de mídia do Windows.'})[result.diagnostic]||'Nenhuma faixa compatível recebida.';return;
    }
    if(!pair||pair.source!==t.source||Date.now()-pair.created>6900000){
     const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
