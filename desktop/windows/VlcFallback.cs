@@ -5,9 +5,9 @@ internal static class VlcFallback {
  // Read only: no file paths, media files, audio samples, or player commands.
  // A VLC window title alone is not evidence of playback. Require a fresh
  // positive peak-meter observation from that very process.
- internal static string Title(string? value) {
+ internal static string Title(string? value,string source="vlc") {
   var raw=(value??"").Trim();
-  foreach(var suffix in new[]{" - VLC media player"," - Reprodutor de mídia VLC"," - Reprodutor multimédia VLC"," - Reprodutor de multimídia VLC"," - VLC"}) {
+  foreach(var suffix in source=="vlc"?new[]{" - VLC media player"," - Reprodutor de mídia VLC"," - Reprodutor multimédia VLC"," - Reprodutor de multimídia VLC"," - VLC"}:new[]{" - Windows Media Player"," - Windows Media Player Legacy"," - Reprodutor do Windows Media Player"," - Media Player"," - Reprodutor Multimédia"}) {
    if(!raw.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))continue;
    var title=raw[..^suffix.Length].Trim();
    if(title.Length==0||title.Length>160||title.Any(char.IsControl)||title.Contains('/')||title.Contains('\\')||title.Contains(':')||title.Contains('@'))return "";
@@ -18,16 +18,17 @@ internal static class VlcFallback {
   }
   return "";
  }
- internal static async Task<(string title,string diagnostic)> ReadAsync() {
-  var processes=Process.GetProcessesByName("vlc");
+ internal static async Task<(string title,string diagnostic)> ReadAsync(string source) {
+  var processes=Process.GetProcessesByName(source=="vlc"?"vlc":"wmplayer");
   try{
+   using var current=Process.GetCurrentProcess();
    var candidates=new Dictionary<int,string>();
    foreach(var p in processes)try{
-    if(p.SessionId!=Process.GetCurrentProcess().SessionId)continue;
-    var title=Title(p.MainWindowTitle);
+    if(p.SessionId!=current.SessionId)continue;
+    var title=Title(p.MainWindowTitle,source);
     if(title.Length>0)candidates[p.Id]=title;
    }catch{}
-   if(candidates.Count==0)return ("","vlc-no-title");
+   if(candidates.Count==0)return ("",source+"-no-title");
    // Run audio enumeration on an MTA worker. Only scalar peak values are
    // consulted; they stay in memory and are not sent or retained.
    var audible=await Task.Run(()=>{
@@ -51,13 +52,13 @@ internal static class VlcFallback {
     }
     return ids;
    });
-   if(audible.Count!=1)return ("",audible.Count>1?"vlc-ambiguous":"vlc-no-sound");
+   if(audible.Count!=1)return ("",audible.Count>1?source+"-ambiguous":source+"-no-sound");
    var chosen=audible.Single();
    var process=processes.Single(p=>p.Id==chosen);
    process.Refresh();
-   if(process.HasExited||Title(process.MainWindowTitle)!=candidates[chosen])return ("","vlc-no-title");
-   return(candidates[chosen],"captured-vlc-window");
-  }catch{return ("","vlc-meter-error");}
+   if(process.HasExited||Title(process.MainWindowTitle,source)!=candidates[chosen])return ("","vlc-no-title");
+   return(candidates[chosen],"captured-"+source+"-window");
+  }catch{return ("",source+"-meter-error");}
   finally{foreach(var p in processes)p.Dispose();}
  }
 }
