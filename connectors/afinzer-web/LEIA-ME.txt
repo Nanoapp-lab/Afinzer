@@ -1,0 +1,10 @@
+Afinzer Music Web 0.1.0 — teste de desenvolvimento Chrome/Edge
+Ainda não publicado na loja. Não exige o instalador completo Afinzer.
+1. Extraia o ZIP em uma pasta.
+2. No Chrome abra chrome://extensions (Edge: edge://extensions).
+3. Ative o modo de desenvolvedor e use Carregar sem compactação na pasta extraída.
+4. Abra o ícone da extensão e autorize os três domínios de mídia. Recarregue o Afinzer.
+5. No perfil do Afinzer atualizado, marque a autorização e reproduza uma música em uma única aba YouTube, YouTube Music ou Spotify Web.
+6. Confira a faixa confirmada pelo servidor, a pausa, troca de música e revogação.
+A versão de produção anterior não é compatível. Não leia outras abas ou arquivos.
+Este piloto não inclui VLC, WMP, Spotify Desktop ou Firefox. A loja e o host nativo são etapas separadas. Não compartilha credenciais, histórico, URLs ou áudio.
