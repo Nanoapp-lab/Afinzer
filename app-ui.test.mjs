@@ -25,7 +25,7 @@ const roots = new Map();
 const bodyClasses = new Set();
 const bodyStyles = new Map();
 const savedPrefs = new Map();
-const panels = ['inicio', 'deck', 'conexoes', 'conversas', 'mundial', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta'].map(panel => {
+const panels = ['inicio', 'deck', 'conexoes', 'conversas', 'nacional', 'mundial', 'internacionais', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta'].map(panel => {
   const node = new FakeNode(); node.dataset.panel = panel; return node;
 });
 const nav = panels.map(panel => {
@@ -191,6 +191,7 @@ const api = {
     const search = params.get('or')?.match(/nome\.ilike\.\*([^*]+)\*/)?.[1]?.toLocaleLowerCase('pt-BR');
     return rooms.filter(room => (!room.expira_em || new Date(room.expira_em).getTime() > Date.now())
       && (!category || (category === 'neq.Global' ? room.id !== 'Global' : room.id.startsWith(category.includes('assunto') ? 'public:assunto_' : 'public:cidade_')))
+      && (params.get('cidade') !== 'not.like.INT:*' || !room.cidade.startsWith('INT:'))
       && (!myId || room.criador_id === myId)
       && (!search || [room.nome, room.assunto, room.cidade].some(value => value.toLocaleLowerCase('pt-BR').includes(search))))
       .slice(Number(params.get('offset') || 0), Number(params.get('offset') || 0) + Number(params.get('limit') || 100));
@@ -312,7 +313,7 @@ assert.ok(find($('rooms-list'), node => node.className === 'room-expires' && /En
 assert.ok(find($('rooms-list'), node => node.className === 'room-countdown' && /Tempo restante: 00:1[0-4]:/.test(node.textContent)), 'Lista mostra cronômetro em tempo real');
 assert.equal(Boolean(find($('rooms-list'), node => node.textContent === 'Sala antiga')), false, 'Salas vencidas não aparecem na lista');
 assert.equal($('rooms-create').disabled, false, 'Premium tem permissão real para criar sala');
-assert.equal($('rooms-blind').disabled, false, 'Premium pode entrar na conversa às cegas');
+assert.equal($('conversas-blind').disabled, false, 'Premium pode entrar na conversa às cegas');
 for (const card of $('rooms-list').children) {
   assert.ok(find(card, child => child.textContent === '👑 Ilimitado'), 'Todas as salas exibem regra Premium real');
   assert.ok(find(card, child => child.tag === 'button' && child.textContent === 'Entrar na sala'), 'Premium entra nas salas');
@@ -378,7 +379,7 @@ assert.ok(find($('rooms-list'), node => node.textContent === 'Amizades em Soroca
 assert.ok(find($('rooms-list'), node => node.textContent === 'Conversa legal'), 'Após criação, volta para Todas e mantém outros tipos visíveis');
 assert.match($('rooms-feedback').textContent, /Sala por cidade criada com sucesso/, 'Confirmação permanece após recarregar lista');
 
-$('rooms-blind').fire('click');
+$('conversas-blind').fire('click');
 await flush();
 assert.equal(panels.find(panel => panel.dataset.panel === 'cegas').hidden, false, 'Premium abre Conversa às Cegas');
 for (let i = 0; i < 3; i++) {
@@ -443,7 +444,7 @@ assert.equal($('preview-plan-note').hidden, false, 'Mostra aviso de teste ativo'
 assert.match($('home-plan-info').textContent, /30 minutos grátis/, 'Free mostra saldo de 30 minutos');
 assert.match($('profile-music').textContent, /preparação/, 'Free tem a mesma disponibilidade de Spotify');
 assert.equal($('rooms-create').disabled, true, 'Modo Free bloqueia criação de salas');
-assert.equal($('rooms-blind').disabled, true, 'Modo Free bloqueia Conversa às Cegas');
+assert.equal($('conversas-blind').disabled, true, 'Modo Free bloqueia Conversa às Cegas');
 $('chat-text-color').fire('click');
 assert.match($('chat-feedback').textContent, /recurso Premium/, 'Free não altera a cor de texto Premium');
 assert.equal($('wallpaper-profile-open').hidden, true, 'Modo Free não oferece personalização Premium');
@@ -558,7 +559,7 @@ assert.equal($('plan-pill').textContent, '👑 Premium · TESTE');
 assert.equal($('rooms-create').disabled, false, 'Premium teste libera criação');
 assert.equal($('wallpaper-profile-open').hidden, false, 'Premium teste libera fundo personalizado');
 assert.equal(bodyClasses.has('premium-wallpaper-active'), true, 'Fundo salvo retorna ao alternar para Premium');
-assert.equal($('rooms-blind').disabled, false, 'Premium teste libera Conversa às Cegas');
+assert.equal($('conversas-blind').disabled, false, 'Premium teste libera Conversa às Cegas');
 assert.match($('profile-music').textContent, /preparação/, 'Plano teste não ativa Spotify');
 nav.find(node => node.dataset.view === 'salas').fire('click');
 await flush();
