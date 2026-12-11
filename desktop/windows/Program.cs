@@ -8,7 +8,7 @@ using Windows.Media.Control;
 internal static class Program {
  [STAThread] static void Main(string[] args) {
   if(args.Length==1 && args[0]=="--self-test") {
-   if(!MainWindow.Trusted("https://afinzer.com.br/app.html")||MainWindow.Trusted("https://afinzer.com.br.evil.example/app.html")||MainWindow.Trusted("http://afinzer.com.br/app.html")||MainWindow.SourceKind("Spotify.exe")!=null||MainWindow.SourceKind(@"C:\Program Files\VideoLAN\VLC\vlc.exe")!="vlc"||MainWindow.SourceKind("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")!="windows"||MainWindow.Clean("https://private.example")!=""||VlcFallback.Title("foo fighters - times like these (acoustic) - Reprodutor de mídia VLC")!="foo fighters - times like these (acoustic)"||VlcFallback.Title("VLC media player")!=""||VlcFallback.Title(@"C:\private\track.mp3 - VLC media player")!=""||VlcFallback.Title("track.mp3 - VLC media player")!="track") Environment.ExitCode=1;
+   if(!MainWindow.Trusted("https://afinzer.com.br/app.html")||MainWindow.Trusted("https://afinzer.com.br.evil.example/app.html")||MainWindow.Trusted("http://afinzer.com.br/app.html")||MainWindow.SourceKind("Spotify.exe")!=null||MainWindow.SourceKind(@"C:\Program Files\VideoLAN\VLC\vlc.exe")!="vlc"||MainWindow.SourceKind("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")!="windows"||MainWindow.Clean("https://private.example")!=""||VlcFallback.Title("foo fighters - times like these (acoustic) - Reprodutor de mídia VLC")!="foo fighters - times like these (acoustic)"||VlcFallback.Title("VLC media player")!=""||VlcFallback.Title(@"C:\private\track.mp3 - VLC media player")!=""||VlcFallback.Title("track.mp3 - VLC media player")!="track"||VlcFallback.Title("Song - Windows Media Player","windows")!="Song"||VlcFallback.Title("Windows Media Player","windows")!="") Environment.ExitCode=1;
    return;
   }
   ApplicationConfiguration.Initialize(); Application.Run(new MainWindow());
@@ -79,10 +79,12 @@ internal sealed class MainWindow : Form {
      }catch{diagnostic="metadata-error";}
     }
    }catch{manager=null;diagnostic="windows-error";}
-   if(media==null&&r.TryGetProperty("allowVlcWindow",out var consent)&&consent.ValueKind==JsonValueKind.True){
-    var fallback=await VlcFallback.ReadAsync();
-    if(fallback.title.Length>0){media=new{source="vlc",title=fallback.title,artist="",kind="media"};diagnostic=fallback.diagnostic;}
-    else if(diagnostic is "no-session" or "windows-error")diagnostic=fallback.diagnostic;
+   if(media==null&&r.TryGetProperty("allowPlayerWindow",out var consent)&&consent.ValueKind==JsonValueKind.True){
+    foreach(var source in new[]{"vlc","windows"}){
+     var fallback=await VlcFallback.ReadAsync(source);
+     if(fallback.title.Length>0){media=new{source,title=fallback.title,artist="",kind="media"};diagnostic=fallback.diagnostic;break;}
+     if(diagnostic is "no-session" or "windows-error" or "vlc-no-title")diagnostic=fallback.diagnostic;
+    }
    }
    if(!IsDisposed&&AppPage(browser.Source?.AbsoluteUri))browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="afinzer-media-result",id=req.ToString(),media,diagnostic}));
   }catch{}finally{reading=false;}
@@ -90,7 +92,7 @@ internal sealed class MainWindow : Form {
  internal static string? SourceKind(string? s){
   var x=(s??"").ToLowerInvariant();
   if(x=="vlc.exe"||x.EndsWith(@"\vlc.exe")||x=="videolan.vlc"||x.StartsWith("videolan.vlc_")||x.StartsWith("videolan.vlc."))return "vlc";
-  if(x.StartsWith("microsoft.zunemusic_")||x.StartsWith("microsoft.windowsmediaplayer_")||x.StartsWith("microsoft.mediaplayer_")||x=="wmplayer.exe"||x.EndsWith(@"\wmplayer.exe"))return "windows";
+  if(x=="microsoft.windowsmediaplayer"||x=="microsoft.mediaplayer"||x=="microsoft.zunemusic"||x.StartsWith("microsoft.zunemusic_")||x.StartsWith("microsoft.windowsmediaplayer_")||x.StartsWith("microsoft.mediaplayer_")||x=="wmplayer.exe"||x.EndsWith(@"\wmplayer.exe"))return "windows";
   return null; // No browser/Spotify ambiguity; only explicitly recognized sources.
  }
  internal static string Clean(string? value){
