@@ -8,3 +8,10 @@ assert.match(native,/media,diagnostic/);
 assert.match(web,/bridge-timeout/);
 assert.match(web,/no-metadata/);
 assert.match(web,/servidor não aceitou a publicação/);
+
+const fallback=readFileSync(new URL('./desktop/windows/VlcFallback.cs',import.meta.url),'utf8');
+assert.match(native,/allowPlayerWindow/);
+assert.match(web,/allowPlayerWindow:enabled.checked/);
+assert.match(fallback,/AudioMeterInformation.MasterPeakValue/);
+assert.match(fallback,/GetProcessesByName\(source=="vlc"\?"vlc":"wmplayer"\)/);
+assert.doesNotMatch(fallback,/WasapiCapture|WasapiLoopbackCapture|File\.Read|Process\.Start/);
