@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'legal-pages.test.mjs', 'installer-license.test.mjs', 'portal.js', 'aceite.html', '*-beta-2026-12-10-v1.html']
   push:
-    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, feature/licenca-instalacao-beta, main]
+    branches: [feature/afinzer-desktop-windows, fix/desktop-music-capture, fix/instalador-musica-simples, feature/licenca-instalacao-beta, fix/vlc-leitura-compatibilidade, main]
     paths: ['desktop/windows/**', '.github/workflows/afinzer-desktop-windows.yml', 'music-web.mjs', 'desktop-music.test.mjs', 'scripts/build-pwa.mjs', 'scripts/check-pwa-build.mjs', 'assets/afinzer-icon.svg', 'app.html', 'app.css', 'baixar.html', 'vercel.json', 'music-profile-ui.test.mjs', 'installer-license.test.mjs', 'licenca-windows.html', 'privacidade.html', 'legal-pages.test.mjs', 'portal.js', 'aceite.html', 'docs/aceite-termos-proposta.sql']
 permissions:
   contents: read
