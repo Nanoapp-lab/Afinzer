@@ -42,7 +42,8 @@
       <nav class="app-nav" id="app-nav" aria-label="Navegação do Afinzer">
         <button type="button" class="nav-item" data-view="deck" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-deck.svg" alt="" width="34" height="34"></span><span class="nav-label">Deck</span></button>
         <button type="button" class="nav-item" data-view="conexoes" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conexoes.svg" alt="" width="34" height="34"></span><span class="nav-label">Conexões</span></button>
-        <button type="button" class="nav-item" data-view="conversas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conversas.svg" alt="" width="34" height="34"></span><span class="nav-label">Conversas</span></button>
+        <button type="button" class="nav-item" data-view="conversas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-conversas.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Privado</span></button>
+        <button type="button" class="nav-item" data-view="nacional" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-nacional.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Nacional BR</span></button>
         <button type="button" class="nav-item" data-view="mundial" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-mundial.svg" alt="" width="34" height="34"></span><span class="nav-label">Chat Mundial</span></button>
         <button type="button" class="nav-item" data-view="comunidade" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-comunidade.svg" alt="" width="34" height="34"></span><span class="nav-label">Comunidade</span></button>
         <button type="button" class="nav-item" data-view="responde" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-responde.svg" alt="" width="34" height="34"></span><span class="nav-label">Afinzer – Perguntas e respostas</span></button>
@@ -64,9 +65,9 @@
           <div class="home-feature-grid">
             <button type="button" class="feature-link feature-main" data-view="mundial">
               <span class="feature-icon" aria-hidden="true">💬</span><span class="feature-title">Chat Mundial</span>
-              <span class="feature-text">Converse com pessoas do Brasil e do mundo na mesma sala.</span><span class="feature-foot">Abrir conversa</span>
+              <span class="feature-text">Converse com pessoas do mundo em um chat aberto independente.</span><span class="feature-foot">Abrir conversa</span>
             </button>
-            <button type="button" class="feature-link" data-view="salas" data-room-entry="internacional">
+            <button type="button" class="feature-link" data-view="internacionais" data-room-entry="internacional">
               <span class="feature-icon" aria-hidden="true">🌎</span><span class="feature-title">Explore o mundo</span>
               <span class="feature-text">Conheça salas por país, cidade e idioma.</span><span class="feature-foot">Ver salas internacionais</span>
             </button>
@@ -75,7 +76,7 @@
               <span class="feature-text">Suas fotos, sua história e o que você procura.</span><span class="feature-foot">Ver perfil</span>
             </button>
           </div>
-          <div class="home-note" id="home-plan-info">Free: 30 minutos gratuitos por dia compartilhados entre o Chat Mundial e as salas por assunto. Premium: chats e salas ilimitados.</div>
+          <div class="home-note" id="home-plan-info">Free: 30 minutos diários compartilhados entre Chat Nacional BR, Chat Mundial e salas por assunto. Premium: chats e salas ilimitados.</div>
         </section>
 
         <section class="view deck-view" data-panel="deck" aria-labelledby="deck-title" hidden>
@@ -169,7 +170,7 @@
         </section>
 
         <section class="view" data-panel="conversas" aria-labelledby="conversations-title" hidden>
-          <p class="overline">CONVERSE COM CALMA</p><h1 id="conversations-title">Conversas</h1>
+          <p class="overline">CONVERSE COM CALMA</p><h1 id="conversations-title">Chat Privado</h1>
           <p class="lead">Acesse suas conversas privadas ou conheça alguém através da Conversa às Cegas.</p>
           <div class="conversation-actions">
             <button type="button" id="conversas-blind" class="outline-action">🎭 Conversa às Cegas · Premium</button>
@@ -181,11 +182,19 @@
           </div>
         </section>
 
+        <section class="view" data-panel="nacional" aria-labelledby="nacional-title" hidden>
+          <p class="overline">BRASIL · CONVERSA ABERTA</p><h1 id="nacional-title">Chat Nacional BR</h1>
+          <p class="lead">O Chat Global Brasil de sempre, com seu histórico preservado.</p>
+          <p id="nacional-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
+          <button type="button" id="open-national" class="primary-action">Entrar no Chat Nacional BR</button>
+          <button type="button" class="outline-action" data-view="salas">Salas brasileiras</button>
+        </section>
         <section class="view" data-panel="mundial" aria-labelledby="mundial-title" hidden>
           <p class="overline">UMA COMUNIDADE, TODOS OS PAÍSES</p><h1 id="mundial-title">Chat Mundial</h1>
-          <p class="lead">Converse com pessoas de todo o mundo na mesma sala global, compartilhada com o aplicativo Android.</p>
+          <p class="lead">Conversa global aberta, separada do chat brasileiro. Explore também salas por país, cidade e idioma.</p>
           <p id="mundial-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
-          <button type="button" id="open-global" class="primary-action">Entrar no Chat Mundial</button>
+          <div class="rooms-action-row"><button type="button" id="open-global" class="primary-action">Entrar no Chat Mundial</button>
+          <button type="button" class="outline-action" data-view="internacionais" data-room-entry="internacional">Ver e criar salas internacionais</button></div>
         </section>
 
         <section class="view" data-panel="direta" aria-labelledby="direct-title" hidden>
@@ -203,19 +212,16 @@
         </section>
 
         <section class="view" data-panel="salas" aria-labelledby="rooms-title" hidden>
-          <p class="overline">ENCONTRE SUA TURMA</p><h1 id="rooms-title">Salas Vivas</h1>
-          <p class="lead">Encontre pessoas por assunto, cidade ou país. As salas e as conversas são compartilhadas com o aplicativo Android.</p>
+          <p class="overline">ENCONTRE SUA TURMA</p><h1 id="rooms-title">Salas brasileiras</h1>
+          <p class="lead" id="rooms-lead">Encontre pessoas por assunto ou cidade do Brasil.</p><button id="rooms-back-world" type="button" class="back-button" data-view="mundial" hidden>← Voltar ao Chat Mundial</button>
           <p id="rooms-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
-          <div class="rooms-feature-actions">
-            <button type="button" id="rooms-blind" class="rooms-blind-button"><span aria-hidden="true">🎭</span><span><strong>Conversa às Cegas</strong><small>Conheça alguém pelas respostas · Premium</small></span></button>
-          </div>
           <div class="rooms-toolbar">
             <label for="rooms-search" class="sr-only">Buscar salas por nome, assunto ou cidade</label>
             <input id="rooms-search" type="search" autocomplete="off" placeholder="Buscar salas, assuntos, cidades ou países…">
-            <div class="rooms-tabs" role="group" aria-label="Filtrar salas">
+            <div id="rooms-national-tabs" class="rooms-tabs" role="group" aria-label="Filtrar salas">
               <button type="button" class="rooms-tab active" data-room-filter="todas" aria-pressed="true">✨ Todas</button>
               <button type="button" class="rooms-tab" data-room-filter="cidade" aria-pressed="false">📍 Cidade</button>
-              <button type="button" class="rooms-tab" data-room-filter="internacional" aria-pressed="false">🌎 Internacional</button>
+
               <button type="button" class="rooms-tab" data-room-filter="assunto" aria-pressed="false">💬 Assunto</button>
               <button type="button" class="rooms-tab" data-room-filter="minhas" aria-pressed="false">★ Minhas</button>
             </div>
@@ -284,7 +290,7 @@
               <button id="blind-end" type="button" class="outline-action danger-action">Encerrar conversa</button>
             </div>
           </div>
-          <button id="blind-back" type="button" class="back-button">← Voltar às salas</button>
+          <button id="blind-back" type="button" class="back-button">← Voltar ao Chat Privado</button>
         </section>
 
         <section class="view" data-panel="perfil" aria-labelledby="profile-title" hidden>
@@ -376,7 +382,7 @@
           <div class="picker-heading"><h2 id="create-room-title">＋ Criar sala</h2><button type="button" id="create-room-close" class="quiet-button">Fechar</button></div>
           <form id="create-room-form">
             <label for="create-room-type">Tipo de sala</label>
-            <select id="create-room-type" required><option value="assunto">Sala por assunto</option><option value="cidade">Sala por cidade (Brasil)</option><option value="internacional">Sala internacional</option></select>
+            <select id="create-room-type" required><option id="room-type-subject" value="assunto">Sala por assunto</option><option id="room-type-city" value="cidade">Sala por cidade (Brasil)</option><option id="room-type-international" value="internacional">Sala internacional</option></select>
             <label for="create-room-name">Nome da sala</label>
             <input id="create-room-name" maxlength="80" minlength="3" required placeholder="Ex.: Amizades e boas conversas">
             <label for="create-room-detail" id="create-room-detail-label">Assunto da sala</label>
