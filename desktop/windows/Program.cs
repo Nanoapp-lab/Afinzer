@@ -98,7 +98,7 @@ internal sealed class MainWindow : Form {
      if(diagnostic is "no-session" or "windows-error" or "vlc-no-title")diagnostic=fallback.diagnostic;
     }
    }
-   if(!IsDisposed&&AppPage(browser.Source?.AbsoluteUri))browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="afinzer-media-result",id=req.ToString(),media,diagnostic}));
+   if(!IsDisposed&&AppPage(browser.Source?.AbsoluteUri))browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="afinzer-media-result",id=req.ToString(),media,diagnostic,version="0.1.4",youtubeWindow=true}));
   }catch{}finally{reading=false;}
  }
  internal static string? SourceKind(string? s){

@@ -32,8 +32,8 @@ const DESKTOP_PUSH='https://bzjwgvnyfunlwxfzbbbc.supabase.co/rest/v1/rpc/afinzer
 export function desktopMediaValid(t){return !!t&&['vlc','windows','spotify','youtube'].includes(t.source)&&['music','video','media'].includes(t.kind)&&typeof t.title==='string'&&t.title.length>0&&t.title.length<=160&&typeof t.artist==='string'&&t.artist.length<=160&&!/[:][/][/]|[\\/]/.test(t.title)&&!/[:][/][/]|[\\/]/.test(t.artist);}
 function initDesktopMusic(api,bridge,track,header){
  const $=id=>document.getElementById(id),enabled=$('desktop-music-enabled'),status=$('desktop-music-status');
- const yt=$('desktop-youtube-open');
- if(yt){yt.disabled=true;yt.addEventListener('click',()=>{if(enabled.checked)bridge.postMessage({type:'afinzer-youtube-open',consent:true})});}
+ const yt=$('desktop-youtube-open'),version=$('desktop-music-version');let youtubeAvailable=false;
+ if(yt){yt.hidden=true;yt.disabled=true;yt.addEventListener('click',()=>{if(enabled.checked)bridge.postMessage({type:'afinzer-youtube-open',consent:true})});}
  $('desktop-music-settings').hidden=false;$('local-music-settings').hidden=true;
  let pair=null,timer=null,busy=false,generation=0,pending=null,lastPush=0,lastMedia='',lastRenew=0;
  const render=t=>{renderMusicTrack(track,t);if(header)renderMusicTrack(header,t);};
@@ -42,7 +42,7 @@ function initDesktopMusic(api,bridge,track,header){
    pending={id,resolve:v=>{clearTimeout(timeout);pending=null;resolve(v)}};
    try{bridge.postMessage({type:'afinzer-media-read',id,allowPlayerWindow:enabled.checked,allowYouTube:enabled.checked})}catch{pending.resolve({media:null,diagnostic:'bridge-timeout'})}
  });
- bridge.addEventListener('message',e=>{if(pending&&e.data?.type==='afinzer-media-result'&&e.data.id===pending.id)pending.resolve({media:desktopMediaValid(e.data.media)?e.data.media:null,diagnostic:e.data.diagnostic||'no-session'})});
+ bridge.addEventListener('message',e=>{if(pending&&e.data?.type==='afinzer-media-result'&&e.data.id===pending.id){youtubeAvailable=e.data.youtubeWindow===true;if(yt){yt.hidden=!youtubeAvailable;yt.disabled=!youtubeAvailable||!enabled.checked;}if(version)version.textContent=typeof e.data.version==='string'&&/^\d+\.\d+\.\d+$/.test(e.data.version)?'Leitor Windows '+e.data.version:'Leitor Windows antigo: atualize para testar a nova detecção.';pending.resolve({media:desktopMediaValid(e.data.media)?e.data.media:null,diagnostic:e.data.diagnostic||'no-session'});}});
  const push=async(p,t)=>{
    const r=await fetch(DESKTOP_PUSH,{method:'POST',headers:{apikey:'sb_publishable_RX499hxGk3MI_WRF33POng_HcbiCl1O','Content-Type':'application/json'},body:JSON.stringify({p_key:p.key,p_source:p.source,p_title:t?.title||'',p_artist:t?.artist||'',p_kind:t?.kind||'media'}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
    return r.ok&&(await r.text()).trim()==='true';
@@ -84,6 +84,6 @@ function initDesktopMusic(api,bridge,track,header){
   }catch(error){if(gen===generation){render(null);status.textContent=({'pair':'O servidor não confirmou a autorização musical.','push':'A música foi capturada, mas o servidor não aceitou a publicação.'})[error?.message]||'Não foi possível confirmar o compartilhamento com o servidor.';}}
   finally{busy=false;}
  }
- enabled.addEventListener('change',()=>{if(yt)yt.disabled=!enabled.checked;if(!enabled.checked){void stop();return;}generation++;status.textContent='Consultando mídia do Windows…';timer=setInterval(()=>void tick(),5000);void tick();});
+ enabled.addEventListener('change',()=>{if(yt)yt.disabled=!youtubeAvailable||!enabled.checked;if(!enabled.checked){void stop();return;}generation++;status.textContent='Consultando mídia do Windows…';timer=setInterval(()=>void tick(),5000);void tick();});
  window.addEventListener('pagehide',cancel);
 }
