@@ -509,3 +509,6 @@ h1,h2,p{margin-top:0}h1{font-size:clamp(2.05rem,4.2vw,3.2rem);letter-spacing:-.0
 @media(max-width:700px){.nav-icon-wrap img{width:28px;height:28px}.nav-item[data-view=responde] .nav-label{font-size:.59rem;line-height:1.1}}
 
 #app-frame[hidden]{display:none!important}
+
+#rooms-national-tabs[hidden],#rooms-back-world[hidden]{display:none!important}
+@media(max-width:760px){.app-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.app-layout{padding-bottom:226px}}
