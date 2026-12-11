@@ -8,7 +8,7 @@ using Windows.Media.Control;
 internal static class Program {
  [STAThread] static void Main(string[] args) {
   if(args.Length==1 && args[0]=="--self-test") {
-   if(!MainWindow.Trusted("https://afinzer.com.br/app.html")||MainWindow.Trusted("https://afinzer.com.br.evil.example/app.html")||MainWindow.Trusted("http://afinzer.com.br/app.html")||MainWindow.SourceKind("Spotify.exe")!=null||MainWindow.SourceKind(@"C:\Program Files\VideoLAN\VLC\vlc.exe")!="vlc"||MainWindow.SourceKind("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")!="windows"||MainWindow.Clean("https://private.example")!=""||VlcFallback.Title("foo fighters - times like these (acoustic) - Reprodutor de mídia VLC")!="foo fighters - times like these (acoustic)"||VlcFallback.Title("VLC media player")!=""||VlcFallback.Title(@"C:\private\track.mp3 - VLC media player")!=""||VlcFallback.Title("track.mp3 - VLC media player")!="track"||VlcFallback.Title("Song - Windows Media Player","windows")!="Song"||VlcFallback.Title("Windows Media Player","windows")!="") Environment.ExitCode=1;
+   if(!MainWindow.Trusted("https://afinzer.com.br/app.html")||MainWindow.Trusted("https://afinzer.com.br.evil.example/app.html")||MainWindow.Trusted("http://afinzer.com.br/app.html")||MainWindow.SourceKind("Spotify.exe")!="spotify"||MainWindow.SourceKind("chrome.exe")!=null||!YouTubeWindow.Allowed("https://www.youtube.com/watch?v=test")||YouTubeWindow.Allowed("https://www.youtube.com.evil.example/watch")||MainWindow.SourceKind(@"C:\Program Files\VideoLAN\VLC\vlc.exe")!="vlc"||MainWindow.SourceKind("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic")!="windows"||MainWindow.Clean("https://private.example")!=""||VlcFallback.Title("foo fighters - times like these (acoustic) - Reprodutor de mídia VLC")!="foo fighters - times like these (acoustic)"||VlcFallback.Title("VLC media player")!=""||VlcFallback.Title(@"C:\private\track.mp3 - VLC media player")!=""||VlcFallback.Title("track.mp3 - VLC media player")!="track"||VlcFallback.Title("Song - Windows Media Player","windows")!="Song"||VlcFallback.Title("Windows Media Player","windows")!="") Environment.ExitCode=1;
    return;
   }
   ApplicationConfiguration.Initialize(); Application.Run(new MainWindow());
@@ -18,6 +18,7 @@ internal sealed class MainWindow : Form {
  readonly WebView2 browser = new(){Dock=DockStyle.Fill};
  readonly Label loading=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Text="Afinzer • Conectando à comunidade…",ForeColor=Color.White,BackColor=Color.FromArgb(36,23,48)};
  bool reading=false;
+ YouTubeWindow? youtube;
  GlobalSystemMediaTransportControlsSessionManager? manager;
  public MainWindow(){
   Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Application;
@@ -55,9 +56,20 @@ internal sealed class MainWindow : Form {
   if(!AppPage(e.Source)||!AppPage(browser.Source?.AbsoluteUri)||reading)return;
   try{
    using var doc=JsonDocument.Parse(e.WebMessageAsJson);var r=doc.RootElement;
-   if(r.ValueKind!=JsonValueKind.Object||!r.TryGetProperty("type",out var type)||type.GetString()!="afinzer-media-read"||!r.TryGetProperty("id",out var id)||!Guid.TryParse(id.GetString(),out var req))return;
+   if(r.ValueKind!=JsonValueKind.Object||!r.TryGetProperty("type",out var type))return;
+   if(type.GetString()=="afinzer-youtube-open"){
+    if(r.TryGetProperty("consent",out var allowed)&&allowed.ValueKind==JsonValueKind.True){
+     if(youtube==null||youtube.IsDisposed){youtube=new YouTubeWindow();youtube.Show(this);}
+     else youtube.Activate();
+    }
+    return;
+   }
+   if(type.GetString()!="afinzer-media-read"||!r.TryGetProperty("id",out var id)||!Guid.TryParse(id.GetString(),out var req))return;
    reading=true; object? media=null; var diagnostic="no-session";
-   try{
+   if(r.TryGetProperty("allowYouTube",out var yt)&&yt.ValueKind==JsonValueKind.True&&youtube is {IsDisposed:false}){
+    media=await youtube.CurrentAsync();if(media!=null)diagnostic="captured-youtube-window";
+   }
+   if(media==null)try{
     manager??=await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
     // Windows chooses a foreground media session, not necessarily the player that is playing.
     // Prefer that session if supported, then inspect all other available sessions.
@@ -93,7 +105,8 @@ internal sealed class MainWindow : Form {
   var x=(s??"").ToLowerInvariant();
   if(x=="vlc.exe"||x.EndsWith(@"\vlc.exe")||x=="videolan.vlc"||x.StartsWith("videolan.vlc_")||x.StartsWith("videolan.vlc."))return "vlc";
   if(x=="microsoft.windowsmediaplayer"||x=="microsoft.mediaplayer"||x=="microsoft.zunemusic"||x.StartsWith("microsoft.zunemusic_")||x.StartsWith("microsoft.windowsmediaplayer_")||x.StartsWith("microsoft.mediaplayer_")||x=="wmplayer.exe"||x.EndsWith(@"\wmplayer.exe"))return "windows";
-  return null; // No browser/Spotify ambiguity; only explicitly recognized sources.
+  if(x=="spotify.exe"||x.EndsWith(@"\spotify.exe")||x.StartsWith("spotifyab.spotifymusic_")||x=="spotify")return "spotify";
+  return null; // Generic browser sessions are never identified as YouTube.
  }
  internal static string Clean(string? value){
   var t=new string((value??"").Where(c=>!char.IsControl(c)).Take(160).ToArray()).Trim();

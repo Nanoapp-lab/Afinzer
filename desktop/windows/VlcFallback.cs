@@ -56,7 +56,7 @@ internal static class VlcFallback {
    var chosen=audible.Single();
    var process=processes.Single(p=>p.Id==chosen);
    process.Refresh();
-   if(process.HasExited||Title(process.MainWindowTitle,source)!=candidates[chosen])return ("","vlc-no-title");
+   if(process.HasExited||Title(process.MainWindowTitle,source)!=candidates[chosen])return ("",source+"-no-title");
    return(candidates[chosen],"captured-"+source+"-window");
   }catch{return ("",source+"-meter-error");}
   finally{foreach(var p in processes)p.Dispose();}
