@@ -13,7 +13,7 @@ import { roomCountdown } from './room-countdown.mjs';
 import { initSpotify, getSpotifyTracks, renderSpotifyTrack } from './spotify-web.mjs';
 import {initLocalMusic,getMusicTracks,renderMusicTrack} from './music-web.mjs';
 const $ = id => document.getElementById(id);
-const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'mundial', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
+const sections = new Set(['inicio', 'deck', 'conexoes', 'conversas', 'nacional', 'mundial', 'internacionais', 'comunidade', 'responde', 'salas', 'perfil', 'chat', 'cegas', 'direta']);
 let api;
 let userProfile = null;
 let isPremium = false;
@@ -35,6 +35,8 @@ let originalPremium = false;
 let switchingTestPlan = false;
 let allRooms = [];
 let roomFilter = 'todas';
+const isRoomList = view => ['salas','internacionais'].includes(view);
+const isPublicChat = room => ['Global','Mundial'].includes(room.id);
 let roomSearch = '';
 const ROOMS_PAGE_SIZE = 15;
 let roomsPage = 1;
@@ -351,16 +353,28 @@ function showView(view) {
   if (currentView === 'cegas' && view !== 'cegas') void blindFeature?.exit();
   if (currentView === 'direta' && view !== 'direta') directFeature?.close();
   if (activeChat && view !== 'chat') void leaveChat();
+  if (isRoomList(view) && currentView !== view) {
+    roomFilter = view === 'internacionais' ? 'internacional' : 'todas';
+    roomSearch=''; roomsPage=1; allRooms=[]; $('rooms-search').value=''; $('rooms-country-filter').value='';
+  }
   currentView = view;
   document.querySelectorAll('[data-panel]').forEach(node => {
-    node.hidden = node.dataset.panel !== view;
+    node.hidden = node.dataset.panel !== (view === 'internacionais' ? 'salas' : view);
   });
   document.querySelectorAll('.nav-item').forEach(node => {
-    const selected = node.dataset.view === (view === 'chat' ? activeChat?.origin
-      : view === 'direta' ? directFeature?.origin() : view);
+    const origin = view === 'chat' ? activeChat?.origin : view === 'direta' ? directFeature?.origin() : view;
+    const selected = node.dataset.view === (origin === 'internacionais' ? 'mundial' : origin);
     node.setAttribute('aria-pressed', String(Boolean(selected)));
   });
-  if (view === 'salas') {
+  if (isRoomList(view)) {
+    const world = view === 'internacionais';
+    $('rooms-title').textContent=world?'Salas internacionais':'Salas brasileiras';
+    $('rooms-lead').textContent=world?'Escolha um país e encontre pessoas por cidade e idioma.':'Encontre pessoas por assunto ou cidade do Brasil.';
+    $('rooms-back-world').hidden=!world;
+    $('rooms-national-tabs').hidden=world;
+    $('rooms-country-fields').hidden=!world;
+    $('rooms-search').placeholder=world?'Buscar salas, cidades ou países…':'Buscar salas, assuntos ou cidades…';
+    renderRooms();
     void loadRooms();
     roomExpiryRefreshTimer = setInterval(() => { if (!document.hidden) void loadRooms(); }, 60000);
     roomCountdownTicker = setInterval(updateRoomCountdowns, 1000);
@@ -434,24 +448,23 @@ function updatePlanPresentation() {
     ? `Modo ${isPremium ? 'Premium' : 'Free'} de TESTE ativo. As permissões são aplicadas de verdade nesta conta, enquanto a assinatura original permanece ${realLabel}. Você pode alternar novamente ou restaurar o plano original.`
     : '';
   $('home-plan-info').textContent = isPremium
-    ? `Premium: Chat Mundial e salas ilimitados, salas por cidade e Conversa às Cegas liberadas.${testing ? ' TESTE ativo.' : ''}`
-    : `Free: 30 minutos grátis diários compartilhados entre o Chat Mundial e as salas por assunto. Salas por cidade e Conversa às Cegas bloqueadas.${testing ? ' TESTE ativo.' : ''}`;
-  $('mundial-plan-note').textContent = isPremium ? '👑 Premium: Chat Mundial ilimitado.' : 'Free: 30 minutos diários compartilhados com as salas por assunto.';
+    ? `Premium: Chat Nacional BR, Mundial e salas ilimitados, salas por cidade e Conversa às Cegas liberadas.${testing ? ' TESTE ativo.' : ''}`
+    : `Free: 30 minutos grátis diários compartilhados entre Chat Nacional BR, Mundial e salas por assunto. Salas por cidade e Conversa às Cegas bloqueadas.${testing ? ' TESTE ativo.' : ''}`;
+  $('mundial-plan-note').textContent = isPremium ? '👑 Premium: Chat Mundial ilimitado.' : 'Free: 30 minutos diários compartilhados entre os dois chats públicos e salas por assunto.';
+  $('nacional-plan-note').textContent = isPremium ? '👑 Premium: Chat Nacional BR ilimitado.' : 'Free: 30 minutos diários compartilhados entre os dois chats públicos e salas por assunto.';
   $('rooms-plan-note').textContent = isPremium
-    ? `👑 Premium: Chat Mundial e salas ilimitados, incluindo salas por cidade e internacionais.${testing ? ' Modo de teste.' : ''}`
-    : `♡ Free: 30 min/dia compartilhados entre Global e salas por assunto. Salas por cidade e internacionais são Premium.${testing ? ' Modo de teste.' : ''}`;
+    ? `👑 Premium: Chat Nacional BR, Mundial e salas ilimitados, incluindo salas por cidade e internacionais.${testing ? ' Modo de teste.' : ''}`
+    : `♡ Free: 30 min/dia compartilhados entre Nacional BR, Mundial e salas por assunto. Salas por cidade e internacionais são Premium.${testing ? ' Modo de teste.' : ''}`;
   $('rooms-create-note').textContent = !planVerified
     ? 'Não foi possível conferir sua assinatura. Recarregue para tentar criar uma sala.'
     : isPremium ? 'Seu plano Premium permite criar salas. As novas salas aparecem também no Android.'
       : 'Criar salas requer Premium. Altere para Premium no seletor de testes, se sua conta estiver autorizada.';
   const blindEnabled = planVerified && isPremium;
-  $('rooms-blind').disabled = !blindEnabled;
-  $('rooms-blind').title = blindEnabled ? 'Entrar na Conversa às Cegas' : 'Conversa às Cegas exige Premium.';
   $('conversas-blind').disabled = !blindEnabled;
-  $('conversas-blind').title = $('rooms-blind').title;
+  $('conversas-blind').title = blindEnabled ? 'Entrar na Conversa às Cegas' : 'Conversa às Cegas exige Premium.';
   $('rooms-create').disabled = !planVerified || !isPremium;
   $('rooms-create').title = isPremium ? 'Criar sala' : 'É necessário Premium para criar sala';
-  if (currentView === 'salas') renderRooms();
+  if (isRoomList(currentView)) renderRooms();
 }
 
 function appendRoom(room) {
@@ -491,7 +504,7 @@ function appendRoom(room) {
     enter.type = 'button';
     enter.addEventListener('click', () => void openChat({
       id: String(room.id), name: String(room.nome || 'Sala'),
-      cidade: String(room.cidade || ''), expira_em: room.expira_em, origin: 'salas'
+      cidade: String(room.cidade || ''), expira_em: room.expira_em, origin: currentView === 'internacionais' ? 'internacionais' : 'salas'
     }));
     actions.append(enter);
   } else {
@@ -534,7 +547,7 @@ function updateRoomCountdowns() {
     entry.element.classList.toggle('ending-now', remaining.phase === 'expired');
     if (remaining.phase === 'expired') expired = true;
   }
-  if (expired && currentView === 'salas' && Date.now() - lastExpiredRoomRefresh > 10000) {
+  if (expired && isRoomList(currentView) && Date.now() - lastExpiredRoomRefresh > 10000) {
     lastExpiredRoomRefresh = Date.now();
     void loadRooms();
   }
@@ -556,7 +569,7 @@ function renderRooms() {
     const matchesText = !query || [room.nome, room.assunto, room.cidade]
       .some(value => normalizeSearch(value).includes(query));
     const active = !room.expira_em || new Date(room.expira_em).getTime() > Date.now();
-    return active && matchesCategory && matchesText;
+    return active && (currentView === 'internacionais' ? Boolean(intl) : !intl) && matchesCategory && matchesText;
   });
   $('rooms-country-fields').hidden = roomFilter !== 'internacional';
   $('rooms-list').replaceChildren();
@@ -589,10 +602,11 @@ async function loadRooms(successMessage = '') {
     if (roomFilter === 'assunto') params.set('id', 'like.public:assunto_*');
     if (roomFilter === 'minhas') params.set('criador_id', `eq.${api.user.id}`);
     if (!params.has('id')) params.set('id','neq.Global');
+    if (currentView !== 'internacionais') params.set('cidade','not.like.INT:*');
     const search = roomSearch.trim().replace(/[(),.%*]/g, ' ').trim().slice(0, 70);
     if (search) params.set('or', `(nome.ilike.*${search}*,assunto.ilike.*${search}*,cidade.ilike.*${search}*)`);
     const rows = await api.authenticated(`/rest/v1/salas?${params}`);
-    if (currentView !== 'salas' || thisRequest !== roomsRequest) return;
+    if (!isRoomList(currentView) || thisRequest !== roomsRequest) return;
     if (!Array.isArray(rows)) throw new Error('Consulta de salas incompleta');
     roomsHasNext = rows.length > ROOMS_PAGE_SIZE;
     allRooms = rows.slice(0, ROOMS_PAGE_SIZE);
@@ -611,6 +625,7 @@ async function createRoom(event) {
     return;
   }
   const type = $('create-room-type').value;
+  if ((currentView==='internacionais') !== (type==='internacional')) { feedback.textContent='Escolha uma sala compatível com esta área.'; return; }
   const name = $('create-room-name').value.trim();
   let detail = $('create-room-detail').value.trim();
   const serverType = type === 'internacional' ? 'cidade' : type;
@@ -648,7 +663,7 @@ async function createRoom(event) {
     $('create-room-form').reset();
     // A criação deve aparecer mesmo quando o filtro, busca ou página anterior não corresponde.
     clearTimeout(roomSearchTimer);
-    roomFilter = 'todas';
+    roomFilter = currentView === 'internacionais' ? 'internacional' : 'todas';
     roomSearch = '';
     $('rooms-search').value = '';
     roomsPage = 1;
@@ -687,11 +702,11 @@ function chatAccessText(state) {
     : `♡ Free ${modeLabel} · 30 minutos compartilhados por dia`;
 }
 function roomTimeRpc(room) {
-  return room.id === 'Global' ? 'tempo_chat_global'
+  return isPublicChat(room) ? 'tempo_chat_global'
     : isSubjectRoom(room) ? 'tempo_assunto_compartilhado' : 'tempo_sala_assunto';
 }
 function roomTimePayload(room, action) {
-  return room.id === 'Global' ? { p_acao: action } : { p_sala_id: room.id, p_acao: action };
+  return isPublicChat(room) ? { p_acao: action } : { p_sala_id: room.id, p_acao: action };
 }
 function setChatEnabled(enabled) {
   $('chat-input').disabled = !enabled;
@@ -902,10 +917,10 @@ async function openChat(room) {
   if (activeChat) await leaveChat();
   if (room.expira_em && new Date(room.expira_em).getTime() <= Date.now()) {
     friendly('O prazo desta sala terminou. Escolha outra sala ativa.', true, 'rooms-feedback');
-    if (currentView === 'salas') void loadRooms();
+    if (isRoomList(currentView)) void loadRooms();
     return;
   }
-  if (!planVerified || (room.id !== 'Global' && !isPremium && !isSubjectRoom(room))) {
+  if (!planVerified || (!isPublicChat(room) && !isPremium && !isSubjectRoom(room))) {
     friendly(!planVerified ? 'Não foi possível conferir seu plano. Entre novamente.' : 'Esta sala é exclusiva para assinantes Premium.', true);
     return;
   }
@@ -932,8 +947,8 @@ async function openChat(room) {
     if (allowed?.permitido !== true) {
       friendly(allowed?.motivo === 'expired'
         ? '⏰ O prazo desta sala terminou. Volte às salas para escolher outra.'
-        : room.id === 'Global' || isSubjectRoom(room)
-        ? 'Seus 30 minutos compartilhados entre o Global e as salas por assunto terminaram. Volte amanhã ou escolha Premium.'
+        : isPublicChat(room) || isSubjectRoom(room)
+        ? 'Seus 30 minutos compartilhados entre Nacional BR, Mundial e salas por assunto terminaram. Volte amanhã ou escolha Premium.'
         : 'Essa sala exige uma conta Premium ativa.', true, 'chat-feedback');
       await leaveChat();
       return;
@@ -1305,7 +1320,11 @@ export async function initWebApp(context) {
   }
   function resetRoomDialog() {
     $('create-room-form').reset();
-    $('create-room-type').value = roomFilter === 'internacional' ? 'internacional' : roomFilter === 'cidade' ? 'cidade' : 'assunto';
+    const world=currentView==='internacionais';
+    $('room-type-international').hidden=!world; $('room-type-international').disabled=!world;
+    $('room-type-city').hidden=world; $('room-type-city').disabled=world;
+    $('room-type-subject').hidden=world; $('room-type-subject').disabled=world;
+    $('create-room-type').value = world ? 'internacional' : roomFilter === 'cidade' ? 'cidade' : 'assunto';
     $('create-room-country').value=roomFilter==='internacional'?$('rooms-country-filter').value:'';
     $('create-room-language').value='Qualquer idioma';
     configureRoomType();
@@ -1321,23 +1340,23 @@ export async function initWebApp(context) {
       showView(button.dataset.view);
     });
   });
-  $('open-global').addEventListener('click', () => void openChat({ id: 'Global', name: 'Chat Mundial', origin: 'mundial' }));
+  $('open-national').addEventListener('click', () => void openChat({ id: 'Global', name: 'Chat Nacional BR', origin: 'nacional' }));
+  $('open-global').addEventListener('click', () => void openChat({ id: 'Mundial', name: 'Chat Mundial', origin: 'mundial' }));
   const openBlind = () => {
     if (!planVerified || !isPremium) {
       friendly('🎭 Conversa às Cegas é exclusiva do Premium.', true);
-      if (currentView === 'salas') friendly('🎭 Conversa às Cegas exige Premium.', true, 'rooms-feedback');
+      if (isRoomList(currentView)) friendly('🎭 Conversa às Cegas exige Premium.', true, 'rooms-feedback');
       return;
     }
     showView('cegas');
   };
-  $('rooms-blind').addEventListener('click', openBlind);
   $('conversas-blind').addEventListener('click', openBlind);
   $('rooms-search').addEventListener('input', event => {
     roomSearch = event.target.value;
     roomsPage = 1;
     renderRooms();
     clearTimeout(roomSearchTimer);
-    roomSearchTimer = setTimeout(() => { if (currentView === 'salas') void loadRooms(); }, 350);
+    roomSearchTimer = setTimeout(() => { if (isRoomList(currentView)) void loadRooms(); }, 350);
   });
   document.querySelectorAll('[data-room-filter]').forEach(button => {
     button.addEventListener('click', () => {
@@ -1359,7 +1378,7 @@ export async function initWebApp(context) {
     $('create-room-dialog').showModal();
   });
   $('rooms-rules').addEventListener('click', () => window.alert(
-    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre o Chat Mundial e as salas por assunto.\n\nPremium: Chat Mundial e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 3, 6, 12 ou 24 horas, conforme a duração escolhida. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
+    'Salas Vivas do Afinzer\n\nFree: 30 minutos diários compartilhados entre Chat Nacional BR, Mundial e salas por assunto.\n\nPremium: Chat Nacional BR, Mundial e salas ilimitados. Salas por cidade e criação de salas são Premium.\n\nNovas salas duram 2, 3, 6, 12 ou 24 horas, conforme a duração escolhida. Após o vencimento, desaparecem automaticamente da lista.\n\nEscolha a cor do seu nome no chat; alterar a cor é um recurso Premium.'
   ));
   $('create-room-close').addEventListener('click', () => $('create-room-dialog').close());
   $('create-room-type').addEventListener('change', configureRoomType);
@@ -1413,7 +1432,7 @@ export async function initWebApp(context) {
     onPersonShown: (person, target) => communityFeature.renderMural(person, target) });
   blindFeature = initBlindConversations({ $, rpc, api,
     getAccess: () => planVerified && isPremium,
-    restriction, leaveView: () => showView('salas') });
+    restriction, leaveView: () => showView('conversas') });
   friendly('');
   const start = location.hash.slice(1);
   showView(start !== 'chat' && sections.has(start) ? start : 'deck');
