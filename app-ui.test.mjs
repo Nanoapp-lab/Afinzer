@@ -49,11 +49,13 @@ globalThis.document = {
     : selector === '[data-room-filter]' ? filters : []
 };
 let allowDelete = true;
-globalThis.window = { scrollTo() {}, alert() {}, confirm: () => allowDelete, addEventListener() {}, localStorage: {
+const windowHandlers = new Map();
+globalThis.window = { scrollTo() {}, alert() {}, confirm: () => allowDelete, addEventListener(type,fn) {windowHandlers.set(type,fn);}, removeEventListener(type,fn){if(windowHandlers.get(type)===fn)windowHandlers.delete(type);}, localStorage: {
   getItem: key => savedPrefs.get(key) ?? null,
   setItem: (key, value) => savedPrefs.set(key, value)
 } };
-globalThis.history = { replaceState() {} };
+const routeEntries=[];
+globalThis.history = { replaceState(_s,_t,url){if(url?.startsWith('#')){location.hash=url;routeEntries[routeEntries.length?routeEntries.length-1:0]=url;}}, pushState(_s,_t,url){location.hash=url;routeEntries.push(url);} };
 let reloads = 0;
 globalThis.location = { hash: '', reload: () => { reloads++; } };
 const brazilianCities = JSON.parse(await readFile(new URL('./cidades_brasil.json', import.meta.url), 'utf8'));
@@ -622,4 +624,15 @@ $('chat-input').value='Teste mundial'; await $('chat-form').fire('submit'); awai
 assert.equal(sentMessages.at(-1).sala_id,'Mundial');
 assert.ok(publicTimeActions.filter(x=>x.p_acao==='entrar').length>=2);
 nav.find(node=>node.dataset.view==='perfil').fire('click'); await flush();
+nav.find(node=>node.dataset.view==='deck').fire('click'); await flush();
+nav.find(node=>node.dataset.view==='perfil').fire('click'); await flush();
+assert.deepEqual(routeEntries.slice(-2),['#deck','#perfil']);
+const routeCount=routeEntries.length;
+location.hash='#deck';windowHandlers.get('popstate')();await flush();
+assert.equal(panels.find(node=>node.dataset.panel==='deck').hidden,false);
+assert.equal(panels.find(node=>node.dataset.panel==='perfil').hidden,true);
+assert.equal(routeEntries.length,routeCount,'Retorno do navegador não cria nova entrada');
+location.hash='#perfil';windowHandlers.get('popstate')();await flush();
+assert.equal(panels.find(node=>node.dataset.panel==='perfil').hidden,false);
+console.log('OK: histórico interno Deck ↔ Perfil sem redirecionamento público.');
 console.log('OK: alternância real Free/Premium/original, recursos por plano, salas paginadas, criação, cor do nome e Conversa às Cegas com RPCs.');

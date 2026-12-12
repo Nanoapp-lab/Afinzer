@@ -344,7 +344,12 @@ function renderOwnProfile() {
     : 'Você ainda não cadastrou suas informações. Use Editar perfil para começar.';
   $('profile-age').textContent = ageFromBirthDate(profile.data_nascimento);
 }
-function showView(view) {
+const historyViews=new Set(['inicio','deck','conexoes','conversas','nacional','mundial','internacionais','comunidade','responde','salas','perfil']);
+function restoreAppView(){
+  const destination=location.hash.slice(1);
+  showView(historyViews.has(destination)?destination:'deck',{historyMode:'none'});
+}
+function showView(view, {historyMode='auto'}={}) {
   if (!sections.has(view)) view = 'inicio';
   clearInterval(roomExpiryRefreshTimer);
   roomExpiryRefreshTimer = null;
@@ -386,7 +391,13 @@ function showView(view) {
   if (view === 'comunidade') void communityFeature?.openCommunity();
   if (view === 'responde') void communityFeature?.openQuestions();
   if (view === 'cegas') void blindFeature?.enter();
-  if (view !== 'chat') history.replaceState(null, '', `#${view}`);
+  // Internal tabs get real history entries. Active conversations are not
+  // restored from a URL: entering them still requires the existing access checks.
+  if(historyMode!=='none' && view!=='chat'){
+    const next='#'+view;
+    if(historyMode==='replace'||!historyViews.has(view)) history.replaceState(null,'',next);
+    else if(location.hash!==next) history.pushState(null,'',next);
+  }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -1464,5 +1475,7 @@ export async function initWebApp(context) {
     restriction, leaveView: () => showView('conversas') });
   friendly('');
   const start = location.hash.slice(1);
-  showView(start !== 'chat' && sections.has(start) ? start : 'deck');
+  window.removeEventListener?.('popstate',restoreAppView);
+  window.addEventListener('popstate',restoreAppView);
+  showView(start !== 'chat' && sections.has(start) ? start : 'deck',{historyMode:'replace'});
 }
