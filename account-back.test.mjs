@@ -1,0 +1,1 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';const h=readFileSync(new URL('./conta.html',import.meta.url),'utf8');assert.match(h,/<a href="app\.html#perfil" class="btn secondary">← Voltar ao Afinzer<\/a>/);assert.doesNotMatch(h,/← Site público/);assert.match(h,/<button type="button" id="logout"/);assert.match(h,/id="profile-form"/);
