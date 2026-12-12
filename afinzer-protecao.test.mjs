@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const html=readFileSync(new URL('./app.html',import.meta.url),'utf8');
+const sql=readFileSync(new URL('./supabase/propostas/afinzer_protecao_fase1.sql',import.meta.url),'utf8');
+const panel=html.match(/<section class="privacy-profile-card afinzer-protecao"[\s\S]*?<\/section>/)?.[0];
+assert.ok(panel);
+assert.match(panel,/<fieldset disabled>/);
+assert.match(panel,/<button[^>]* disabled>/);
+assert.doesNotMatch(panel,/type="file"|type="password"/);
+assert.match(sql,/revoke all on public\.afinzer_identidade from public, anon, authenticated/);
+assert.match(sql,/grant select \(usuario_id, estado, maioridade_confirmada, verificado_em\)/);
+assert.match(sql,/with check \(\(select auth.uid\(\)\)=usuario_id\)/);
+console.log('Estrutura de preparação: verificações estáticas OK; não substitui testes RLS.');
