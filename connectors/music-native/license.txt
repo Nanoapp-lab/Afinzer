@@ -1,0 +1,10 @@
+AFINZER MUSIC — LEITOR WINDOWS EXPERIMENTAL
+Zetriv Technologies LTDA
+
+O leitor é opcional e separado do site Afinzer. Ao aceitar, você autoriza a instalação local do executável e o registro de Native Messaging no seu usuário do Windows somente para as extensões oficiais configuradas. Nenhuma extensão será instalada automaticamente. O navegador poderá iniciar o leitor somente quando a extensão autorizada solicitar a leitura.
+
+Quando você também autorizar no perfil Afinzer, o leitor consultará a mídia atual nos reprodutores compatíveis (Spotify Desktop, VLC e Media Player, em teste). Pode ler o título visível da janela e verificar atividade sonora sem gravar áudio. Não acessa arquivos de mídia, histórico, senhas ou gravações. O executável não tem comunicação de rede própria; a extensão entrega os dados à página Afinzer. O título poderá ser o nome exibido de um arquivo.
+
+Revogue a autorização no perfil ou na extensão, ou desinstale o leitor nas configurações do Windows. O recurso está em beta e não garante compatibilidade universal. Não exclui direitos legais aplicáveis.
+Política: https://afinzer.com.br/music-privacidade.html
+Suporte: suporte@zetriv.com.br
