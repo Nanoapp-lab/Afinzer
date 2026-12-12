@@ -1,0 +1,40 @@
+name: Afinzer Music - candidatos lojas e leitor Windows
+on:
+  pull_request:
+    paths: ['connectors/music-store/**','connectors/music-native/**','scripts/package-music-stores.py','music-store.test.mjs','.github/workflows/afinzer-music-stores.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify web and extension
+        shell: pwsh
+        run: |
+          node --test *.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+          node scripts/build-pwa.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          python scripts/package-music-stores.py
+          if ($LASTEXITCODE -ne 0) { throw 'Package failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Afinzer-Music-candidatos-lojas
+          path: music-store-build/*.zip
+          if-no-files-found: error
+      - name: Build experimental native host
+        shell: pwsh
+        run: |
+          dotnet publish connectors/music-native/AfinzerMusic.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o music-native-build
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          & ./music-native-build/AfinzerMusic.exe --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Native self-test failed' }
+          (Get-FileHash ./music-native-build/AfinzerMusic.exe -Algorithm SHA256).Hash | Set-Content ./music-native-build/SHA256.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Afinzer-Music-Windows-host-experimental
+          path: music-native-build/
+          if-no-files-found: error

@@ -1,3 +1,4 @@
+import {initYouTubePlayer} from './music-youtube.mjs';
 import {fillSpotifyTrack} from './spotify-web.mjs';
 const call=(api,name,args={})=>api.authenticated('/rest/v1/rpc/afinzer_music_'+name,{method:'POST',body:JSON.stringify(args)});
 const KEY='afinzer_music_pair_v1';
@@ -21,6 +22,7 @@ const save=p=>{try{p?sessionStorage.setItem(KEY,JSON.stringify(p)):sessionStorag
 let stopDesktopMusic=null;
 export async function stopMusicBeforeLogout(api){stopDesktopMusic?.();save(null);try{await call(api,'stop')}catch{}}
 export function initLocalMusic(api){
+ initYouTubePlayer();
  const $=id=>document.getElementById(id);
  const track=$('local-music-current'),header=$('profile-current-media'),status=$('local-music-status'),stop=$('local-music-stop');
  if(!track||!status||!stop)return;
