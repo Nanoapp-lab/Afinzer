@@ -169,3 +169,29 @@ body.premium-wallpaper-active .retro-chat-layout #chat-messages .chat-bubble.min
 .room-live-count{display:block;font-size:.73rem;font-weight:650;color:#c6b4d4;margin-top:5px}.room-live-count[data-active=true]{color:#a5ef98}
 .chat-room-preview-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr))}.chat-room-tile{max-width:255px}
 @media(max-width:700px){#rooms-list .room-card{max-width:none}#chat-messages.uol-chat{min-height:230px;height:46vh}}
+
+/* Cada opção mostra sua tipografia quando o navegador oferece suporte. */
+#chat-font option[value="padrao"]{font-family:inherit}
+#chat-font option[value="classica"]{font-family:Georgia, "Times New Roman", serif}
+#chat-font option[value="monoespaco"]{font-family:"Courier New", Courier, monospace}
+#chat-font option[value="arredondada"]{font-family:"Trebuchet MS", Verdana, sans-serif}
+#chat-font option[value="arial"]{font-family:Arial, Helvetica, sans-serif}
+#chat-font option[value="verdana"]{font-family:Verdana, Geneva, sans-serif}
+#chat-font option[value="tahoma"]{font-family:Tahoma, Geneva, sans-serif}
+#chat-font option[value="calibri"]{font-family:Calibri, "Carlito", sans-serif}
+#chat-font option[value="cambria"]{font-family:Cambria, "Liberation Serif", serif}
+#chat-font option[value="times"]{font-family:"Times New Roman", Times, serif}
+#chat-font option[value="palatino"]{font-family:"Palatino Linotype", Palatino, "Book Antiqua", serif}
+#chat-font option[value="garamond"]{font-family:Garamond, "EB Garamond", serif}
+#chat-font option[value="bookman"]{font-family:"Bookman Old Style", Bookman, serif}
+#chat-font option[value="century"]{font-family:"Century Gothic", Futura, sans-serif}
+#chat-font option[value="franklin"]{font-family:"Franklin Gothic Medium", "Arial Narrow", sans-serif}
+#chat-font option[value="arial_black"]{font-family:"Arial Black", "Arial Bold", sans-serif}
+#chat-font option[value="impact"]{font-family:Impact, Haettenschweiler, "Arial Narrow", sans-serif}
+#chat-font option[value="comic"]{font-family:"Comic Sans MS", "Comic Neue", cursive}
+#chat-font option[value="consolas"]{font-family:Consolas, "Lucida Console", monospace}
+#chat-font option[value="lucida_console"]{font-family:"Lucida Console", Monaco, monospace}
+#chat-font option[value="lucida_sans"]{font-family:"Lucida Sans Unicode", "Lucida Grande", sans-serif}
+#chat-font option[value="segoe"]{font-family:"Segoe UI", system-ui, sans-serif}
+#chat-font option[value="candara"]{font-family:Candara, Optima, sans-serif}
+#chat-font option[value="corbel"]{font-family:Corbel, "Segoe UI", sans-serif}

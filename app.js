@@ -60,10 +60,30 @@ let colorPickerKind = 'name';
 
 // Preferencias locais de escrita; cada mensagem publicada leva o estilo consigo.
 const CHAT_FONT_FAMILIES = Object.freeze({
-  padrao: 'inherit',
-  classica: 'Georgia, "Times New Roman", serif',
-  monoespaco: '"Courier New", Courier, monospace',
-  arredondada: '"Trebuchet MS", Verdana, sans-serif'
+  padrao: "inherit",
+  classica: "Georgia, \"Times New Roman\", serif",
+  monoespaco: "\"Courier New\", Courier, monospace",
+  arredondada: "\"Trebuchet MS\", Verdana, sans-serif",
+  arial: "Arial, Helvetica, sans-serif",
+  verdana: "Verdana, Geneva, sans-serif",
+  tahoma: "Tahoma, Geneva, sans-serif",
+  calibri: "Calibri, \"Carlito\", sans-serif",
+  cambria: "Cambria, \"Liberation Serif\", serif",
+  times: "\"Times New Roman\", Times, serif",
+  palatino: "\"Palatino Linotype\", Palatino, \"Book Antiqua\", serif",
+  garamond: "Garamond, \"EB Garamond\", serif",
+  bookman: "\"Bookman Old Style\", Bookman, serif",
+  century: "\"Century Gothic\", Futura, sans-serif",
+  franklin: "\"Franklin Gothic Medium\", \"Arial Narrow\", sans-serif",
+  arial_black: "\"Arial Black\", \"Arial Bold\", sans-serif",
+  impact: "Impact, Haettenschweiler, \"Arial Narrow\", sans-serif",
+  comic: "\"Comic Sans MS\", \"Comic Neue\", cursive",
+  consolas: "Consolas, \"Lucida Console\", monospace",
+  lucida_console: "\"Lucida Console\", Monaco, monospace",
+  lucida_sans: "\"Lucida Sans Unicode\", \"Lucida Grande\", sans-serif",
+  segoe: "\"Segoe UI\", system-ui, sans-serif",
+  candara: "Candara, Optima, sans-serif",
+  corbel: "Corbel, \"Segoe UI\", sans-serif"
 });
 const CHAT_FONT_SIZES = [14, 16, 18, 20, 22];
 const CHAT_DEFAULT_FORMAT = Object.freeze({ fonte_chat: 'padrao', tamanho_chat: 16, negrito_chat: false, italico_chat: false });
