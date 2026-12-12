@@ -83,24 +83,74 @@ const CHAT_FONT_FAMILIES = Object.freeze({
   lucida_sans: "\"Lucida Sans Unicode\", \"Lucida Grande\", sans-serif",
   segoe: "\"Segoe UI\", system-ui, sans-serif",
   candara: "Candara, Optima, sans-serif",
-  corbel: "Corbel, \"Segoe UI\", sans-serif"
+  corbel: "Corbel, \"Segoe UI\", sans-serif",
+  script: "inherit",
+  script_bold: "inherit",
+  caligrafia: "inherit",
+  gotica: "inherit",
+  gotica_bold: "inherit",
+  elegante: "inherit",
+  romantica: "inherit",
+  bolinhas: "inherit",
+  quadradinhos: "inherit",
+  quadrada: "inherit",
+  mini: "inherit",
+  espacada: "inherit",
+  sobrescrita: "inherit",
+  estrelada: "inherit",
+  invertida: "inherit",
+  pacifico: "Pacifico, cursive",
+  lobster: "Lobster, cursive",
+  bangers: "Bangers, fantasy",
+  creepster: "Creepster, fantasy",
+  orbitron: "Orbitron, sans-serif",
+  dancing: "Dancing Script, cursive"
 });
-const CHAT_FONT_SIZES = [14, 16, 18, 20, 22];
-const CHAT_DEFAULT_FORMAT = Object.freeze({ fonte_chat: 'padrao', tamanho_chat: 16, negrito_chat: false, italico_chat: false });
+const CHAT_FONT_SIZES = [12, 14, 16, 18, 20];
+const CHAT_ART_FONTS = new Set(["script","script_bold","caligrafia","gotica","gotica_bold","elegante","romantica","bolinhas","quadradinhos","quadrada","mini","espacada","sobrescrita","estrelada","invertida","pacifico","lobster","bangers","creepster","orbitron","dancing","comic"]);
+function displayChatText(value, font) {
+  const bases={script:[119964,119990],script_bold:[120016,120042],caligrafia:[119860,119886],gotica:[120068,120094],gotica_bold:[120172,120198],elegante:[120120,120146],bolinhas:[9398,9424],quadradinhos:[127344,127344],quadrada:[127280,127280],espacada:[65313,65345]};
+  const exceptions={script:{B:'ℬ',E:'ℰ',F:'ℱ',H:'ℋ',I:'ℐ',L:'ℒ',M:'ℳ',R:'ℛ',e:'ℯ',g:'ℊ',o:'ℴ'},caligrafia:{h:'ℎ'},gotica:{C:'ℭ',H:'ℌ',I:'ℑ',R:'ℜ',Z:'ℨ'},elegante:{C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'}};
+  if(font==='romantica') return '♡ '+displayChatText(value,'script')+' ♡';
+  if(font==='estrelada') return '☆ '+value+' ☆';
+  const alphabet='abcdefghijklmnopqrstuvwxyz';
+  const mapped={mini:'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ',sobrescrita:'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻ',invertida:'ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz'};
+  const chars=Array.from(String(value)).map(c=>{
+    const i=alphabet.indexOf(c.toLowerCase());
+    if(i<0||c.length!==1)return c;
+    if(mapped[font])return Array.from(mapped[font])[i]||c;
+    if(!bases[font])return c;
+    return exceptions[font]?.[c]||String.fromCodePoint(bases[font][c===c.toUpperCase()?0:1]+i);
+  });
+  return (font==='invertida'?chars.reverse():chars).join('');
+}
+function outgoingChatFormat(raw) {
+  const f=normalizedChatFormat(raw);
+  if(!planVerified||!isPremium){if(CHAT_ART_FONTS.has(f.fonte_chat))f.fonte_chat='padrao';f.tamanho_chat=14;}
+  return f;
+}
+let simplifiedChat=false;
+let lastRoomSend=0;
+const CHAT_DEFAULT_FORMAT = Object.freeze({ fonte_chat: 'padrao', tamanho_chat: 14, negrito_chat: false, italico_chat: false, sublinhado_chat: false });
 let chatMessageFormat = { ...CHAT_DEFAULT_FORMAT };
 function normalizedChatFormat(raw) {
   return {
     fonte_chat: Object.hasOwn(CHAT_FONT_FAMILIES, raw?.fonte_chat) ? raw.fonte_chat : 'padrao',
-    tamanho_chat: CHAT_FONT_SIZES.includes(Number(raw?.tamanho_chat)) ? Number(raw.tamanho_chat) : 16,
+    tamanho_chat: CHAT_FONT_SIZES.includes(Number(raw?.tamanho_chat)) ? Number(raw.tamanho_chat) : Number(raw?.tamanho_chat) === 22 ? 20 : 14,
     negrito_chat: raw?.negrito_chat === true,
-    italico_chat: raw?.italico_chat === true
+    italico_chat: raw?.italico_chat === true,
+    sublinhado_chat: raw?.sublinhado_chat === true
   };
 }
 function chatFormatKey() { return `afinzer-chat-format-v1:${api?.user?.id || ''}`; }
 function previewChatFormat() {
   const preview = $('chat-style-preview');
   const draft = $('chat-input').value.trim();
-  preview.textContent = draft ? `Prévia: ${draft.slice(0, 90)}${draft.length > 90 ? '…' : ''}` : 'Prévia: sua mensagem aparecerá assim ✨';
+  chatMessageFormat = outgoingChatFormat(chatMessageFormat);
+  preview.textContent = 'Prévia: '+displayChatText(draft ? draft.slice(0,90)+(draft.length>90?'…':'') : 'sua mensagem aparecerá assim ✨',chatMessageFormat.fonte_chat);
+  preview.style.textDecoration=chatMessageFormat.sublinhado_chat?'underline':'none';
+  $('chat-input').style.textDecoration=preview.style.textDecoration;
+  $('chat-underline').setAttribute('aria-pressed',String(chatMessageFormat.sublinhado_chat));
   preview.style.fontFamily = CHAT_FONT_FAMILIES[chatMessageFormat.fonte_chat];
   preview.style.fontSize = `${chatMessageFormat.tamanho_chat}px`;
   preview.style.fontWeight = chatMessageFormat.negrito_chat ? '800' : '400';
@@ -115,7 +165,7 @@ function previewChatFormat() {
   $('chat-italic').setAttribute('aria-pressed', String(chatMessageFormat.italico_chat));
 }
 function changeChatFormat(change) {
-  chatMessageFormat = normalizedChatFormat({ ...chatMessageFormat, ...change });
+  chatMessageFormat = outgoingChatFormat({ ...chatMessageFormat, ...change });
   try { window.localStorage?.setItem(chatFormatKey(), JSON.stringify(chatMessageFormat)); } catch { /* Navegador sem armazenamento. */ }
   previewChatFormat();
 }
@@ -123,6 +173,8 @@ function initChatFormat() {
   try { chatMessageFormat = normalizedChatFormat(JSON.parse(window.localStorage?.getItem(chatFormatKey()) || 'null')); }
   catch { chatMessageFormat = { ...CHAT_DEFAULT_FORMAT }; }
   previewChatFormat();
+  $('chat-underline').addEventListener('click',()=>changeChatFormat({sublinhado_chat:!chatMessageFormat.sublinhado_chat}));
+  $('chat-simple').addEventListener('click',()=>{simplifiedChat=!simplifiedChat;$('chat-simple').setAttribute('aria-pressed',String(simplifiedChat));void loadMessages();});
   $('chat-font').addEventListener('change', event => changeChatFormat({ fonte_chat: event.target.value }));
   $('chat-font-size').addEventListener('change', event => changeChatFormat({ tamanho_chat: Number(event.target.value) }));
   $('chat-bold').addEventListener('click', () => changeChatFormat({ negrito_chat: !chatMessageFormat.negrito_chat }));
@@ -1327,7 +1379,7 @@ async function loadMessages() {
   chatFetching = true;
   try {
     const id = encodeURIComponent(chat.id);
-    const records = await api.authenticated(`/rest/v1/mensagens?select=id,created_at,conteudo,id_remetente,nome_remetente,fonte_chat,tamanho_chat,negrito_chat,italico_chat&sala_id=eq.${id}&order=created_at.desc&limit=60`);
+    const records = await api.authenticated(`/rest/v1/mensagens?select=id,created_at,conteudo,id_remetente,nome_remetente,fonte_chat,tamanho_chat,negrito_chat,italico_chat,sublinhado_chat&sala_id=eq.${id}&order=created_at.desc&limit=60`);
     const authorIds = (Array.isArray(records) ? records : []).map(message => message.id_remetente);
     await Promise.all([syncNameColors(authorIds), syncTextColors(authorIds)]);
     if (activeChat !== chat) return;
@@ -1379,8 +1431,11 @@ async function loadMessages() {
       bubble.append(heading);
       const content = make('p', 'message-text', message.conteudo || '');
       const bodyColor = textColors.get(message.id_remetente);
-      if (bodyColor) content.style.color = bodyColor;
-      const format = normalizedChatFormat(message);
+      if (bodyColor && !simplifiedChat) content.style.color = bodyColor;
+      const format = simplifiedChat ? CHAT_DEFAULT_FORMAT : normalizedChatFormat(message);
+      content.textContent=displayChatText(message.conteudo||'',format.fonte_chat);
+      content.style.textDecoration=format.sublinhado_chat?'underline':'none';
+      content.style.overflowWrap='anywhere';
       content.style.fontFamily = CHAT_FONT_FAMILIES[format.fonte_chat];
       content.style.fontSize = `${format.tamanho_chat}px`;
       content.style.fontWeight = format.negrito_chat ? '800' : '400';
@@ -1410,6 +1465,8 @@ async function sendMessage(event) {
     return;
   }
   if (!chat?.ready || !draft || chatSending) return;
+  if(Array.from(draft).length>500||(draft.match(/\n/g)||[]).length>3){friendly('Até 500 caracteres e 3 quebras de linha por mensagem.',true,'chat-feedback');return;}
+  if(Date.now()-lastRoomSend<1000){friendly('Aguarde um instante antes de enviar outra mensagem.',true,'chat-feedback');return;}
   chatSending = true;
   $('chat-send').disabled = true;
   try {
@@ -1418,13 +1475,14 @@ async function sendMessage(event) {
       id_remetente: api.user.id,
       nome_remetente: userProfile?.nome?.trim() || 'Pessoa no Afinzer',
       sala_id: chat.id,
-      ...chatMessageFormat
+      ...outgoingChatFormat(chatMessageFormat)
     };
     await api.authenticated('/rest/v1/mensagens', {
       method: 'POST',
       headers: { Prefer: 'return=representation' },
       body: JSON.stringify(body)
     });
+    lastRoomSend=Date.now();
     // Se o usuario comecou a proxima mensagem, o novo texto permanece intacto.
     if (input.value.trim() === draft) input.value = '';
     previewChatFormat();
