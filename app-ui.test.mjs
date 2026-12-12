@@ -526,7 +526,10 @@ $('chat-font-size').fire('change', { target: { value: '20' } });
 $('chat-bold').fire('click');
 $('chat-italic').fire('click');
 assert.match($('chat-style-preview').style.fontFamily, /Georgia/, 'Prévia usa fonte escolhida');
-assert.equal($('chat-style-preview').style.fontSize, '20px', 'Prévia usa tamanho escolhido');
+assert.equal($('chat-style-preview').style.fontSize, '14px', 'Free mantém tamanho padrão mesmo ao tentar 20px');
+$('chat-font').fire('change', { target: { value: 'script' } });
+assert.equal($('chat-font').value, 'padrao', 'Free não usa fonte artística');
+$('chat-font').fire('change', { target: { value: 'classica' } });
 $('chat-input').value = 'Primeira linha\nSegunda linha';
 $('chat-input').fire('keydown', { key: 'Enter', shiftKey: true });
 assert.equal(sentMessages.length, beforeSend, 'Shift+Enter não envia mensagem');
@@ -538,7 +541,7 @@ assert.equal(sentMessages.length, beforeSend + 1, 'Enter envia mensagem sem clic
 assert.equal(sentMessages.at(-1).conteudo, 'Primeira linha\nSegunda linha', 'Mensagem com múltiplas linhas é preservada');
 assert.deepEqual({ fonte_chat: sentMessages.at(-1).fonte_chat, tamanho_chat: sentMessages.at(-1).tamanho_chat,
   negrito_chat: sentMessages.at(-1).negrito_chat, italico_chat: sentMessages.at(-1).italico_chat },
-{ fonte_chat: 'classica', tamanho_chat: 20, negrito_chat: true, italico_chat: true },
+{ fonte_chat: 'classica', tamanho_chat: 14, negrito_chat: true, italico_chat: true },
 'A fonte e o estilo são enviados junto da mensagem para todos verem');
 $('chat-format-reset').fire('click');
 assert.equal($('chat-font').value, 'padrao', 'É possível restaurar a fonte padrão');
@@ -576,6 +579,16 @@ assert.equal(reloads, 2);
 await initWebApp(api);
 assert.equal($('plan-pill').textContent, '👑 Premium · TESTE');
 assert.equal($('rooms-create').disabled, false, 'Premium teste libera criação');
+$('chat-font').fire('change', { target: { value: 'script' } });
+$('chat-font-size').fire('change', { target: { value: '20' } });
+$('chat-input').value = 'Cafe';
+$('chat-input').fire('input');
+assert.match($('chat-style-preview').textContent, /𝒞𝒶𝒻ℯ/, 'Premium usa cursiva artística');
+assert.equal($('chat-style-preview').style.fontSize, '20px', 'Premium pode usar 20px');
+$('chat-font-size').fire('change', { target: { value: '22' } });
+assert.equal($('chat-style-preview').style.fontSize, '20px', 'Tamanho antigo de 22px é limitado a 20px');
+$('chat-format-reset').fire('click');
+$('chat-input').value = '';
 assert.equal($('wallpaper-profile-open').hidden, false, 'Premium teste libera fundo personalizado');
 assert.equal(bodyClasses.has('premium-wallpaper-active'), true, 'Fundo salvo retorna ao alternar para Premium');
 assert.equal($('conversas-blind').disabled, false, 'Premium teste libera Conversa às Cegas');
