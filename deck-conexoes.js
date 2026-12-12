@@ -773,7 +773,8 @@ export function initDiscoveries({ api, rpc, make, safePhoto, friendly, premium, 
     const person=Array.isArray(rows)?rows.find(p=>p.id===id):null;
     if(!person||!Array.isArray(blocks)||blocks.some(b=>b.bloqueado_id===id)){context.feedback('Perfil indisponível.');return;}
     byId.set(id,person);
-    showProfile(id,context);
+    if(typeof context.preview==='function')context.preview(person,context);
+    else showProfile(id,context);
   }
   return { openDeck, openConnections, openRoomProfile, refreshPreview() {
     if (deckReady) renderDeck();

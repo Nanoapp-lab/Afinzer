@@ -296,7 +296,7 @@
             <div class="profile-copy"><p class="overline">MEU PERFIL AFINZER</p><h2 id="profile-name">Seu perfil Afinzer</h2>
               <div class="profile-identity-media"><p id="profile-city">Carregando dados…</p><p id="profile-age" class="profile-age"></p></div>
               <a href="conta.html" class="primary-action profile-edit">✎ Editar meus dados e fotos</a><a href="conta.html#seguranca" class="profile-text-link">🔒 Alterar minha senha</a><a href="central-privacidade.html" class="profile-text-link" target="_blank" rel="noopener noreferrer">🛡 Privacidade e segurança</a></div>
-            <section class="profile-soundtrack" aria-labelledby="soundtrack-title"><div class="soundtrack-heading"><h2 id="soundtrack-title">♫ Minha trilha sonora</h2><button type="button" id="soundtrack-settings-open" class="soundtrack-settings">Configurar →</button></div><p class="soundtrack-caption">O que estou ouvindo agora no Afinzer Music.</p><div class="soundtrack-track"><div class="soundtrack-symbol" aria-hidden="true">♫</div><div class="soundtrack-information"><div id="profile-current-media" class="profile-current-media" aria-live="polite" hidden></div><p class="soundtrack-empty">Nenhuma mídia compartilhada agora.</p></div></div><p class="soundtrack-footer">Compartilhamento opcional de título e artista.</p></section>
+            <section class="profile-soundtrack" aria-labelledby="soundtrack-title"><div class="soundtrack-heading"><h2 id="soundtrack-title">♫ Minha trilha sonora</h2><button type="button" id="soundtrack-settings-open" class="soundtrack-settings">Configurar →</button></div><p class="soundtrack-caption">O que estou ouvindo agora no Afinzer Music.</p><label class="soundtrack-toggle"><span>Compartilhar música</span><input type="checkbox" id="soundtrack-share-toggle" role="switch" aria-describedby="soundtrack-share-status" disabled><span class="soundtrack-switch" aria-hidden="true"></span></label><p id="soundtrack-share-status" class="soundtrack-share-status" role="status">Verificando compartilhamento…</p><div class="soundtrack-track"><div class="soundtrack-symbol" aria-hidden="true">♫</div><div class="soundtrack-information"><div id="profile-current-media" class="profile-current-media" aria-live="polite" hidden></div><p class="soundtrack-empty">Nenhuma mídia compartilhada agora.</p></div></div><p class="soundtrack-footer">Compartilhamento opcional de título e artista. Sua escolha fica salva neste navegador.</p></section>
           </div>
           <p id="profile-data-status" class="muted-note" role="status" aria-live="polite">Carregando seus dados cadastrados…</p>
           <article class="own-info-card own-app-about">
@@ -325,7 +325,7 @@
           <div class="chat-heading"><div><p class="overline">CONVERSA AO VIVO</p><h1 id="chat-title">Chat Mundial</h1></div><div class="chat-status"><span id="chat-time" class="chat-time">Conferindo acesso…</span><span id="chat-room-countdown" class="chat-room-countdown" aria-label="Tempo restante da sala" hidden></span></div></div>
           <p id="chat-expiration-warning" class="chat-expiration-warning" role="status" aria-live="polite" hidden></p>
           <p id="chat-feedback" class="chat-feedback" role="status" aria-live="polite"></p>
-          <div class="retro-chat-layout">
+          <div class="chat-social-layout"><div class="chat-conversation-column"><div class="retro-chat-layout">
             <div id="chat-messages" class="chat-messages linear-chat uol-chat" role="log" aria-label="Mensagens da conversa"></div>
             <details class="retro-chat-roster" open><summary><strong>👥 Na sala</strong> <span id="chat-roster-count">—</span></summary><div id="chat-roster-list" role="list" aria-label="Participantes visíveis na sala. Clique no nome para abrir o perfil"></div><p id="chat-roster-status" role="status" class="roster-status">Conferindo presença…</p></details>
           </div>
@@ -345,7 +345,7 @@
             <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Escreva sua mensagem…" aria-describedby="chat-keyboard-hint" disabled required></textarea>
             <button type="submit" id="chat-send" class="primary-action" disabled>Enviar</button>
           </form>
-          <p id="chat-keyboard-hint" class="chat-keyboard-hint">Enter envia a mensagem · Shift+Enter pula uma linha</p>
+          <p id="chat-keyboard-hint" class="chat-keyboard-hint">Enter envia a mensagem · Shift+Enter pula uma linha</p><section class="chat-room-suggestions" aria-labelledby="chat-rooms-title"><div class="chat-room-heading"><h2 id="chat-rooms-title">Salas brasileiras</h2><button type="button" id="chat-rooms-all" class="outline-action">Ver todas →</button></div><p id="chat-rooms-preview-status" class="muted-note" role="status"></p><div id="chat-rooms-preview" class="chat-room-preview-grid"></div></section></div><aside id="chat-person-preview" class="chat-person-preview" aria-labelledby="chat-person-title" hidden><div class="chat-room-heading"><h2 id="chat-person-title">Perfil na sala</h2><button type="button" id="chat-person-clear" class="quiet-button" aria-label="Fechar prévia">✕</button></div><div id="chat-person-content"></div></aside></div>
         </section>
 
         <dialog id="chat-message-actions" class="name-color-dialog chat-safety-dialog" aria-labelledby="chat-safety-title">

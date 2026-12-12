@@ -544,13 +544,41 @@ async function loadWorldPreview(){
    status.textContent=active.length?'Salas recentes disponíveis no momento da consulta.':'Nenhuma sala internacional ativa encontrada. Você pode criar uma sala.';
  }catch{if(request===worldPreviewRequest&&currentView==='mundial')status.textContent='Não foi possível consultar as salas agora. Abra a lista completa para tentar novamente.';}
 }
+function roomSymbol(room){
+ const intl=internationalRoom(room);if(intl)return intl.flag;
+ if(room.cidade?.trim())return '📍';
+ const topic=normalizeSearch((room.nome||'')+' '+(room.assunto||''));
+ return /musica|rock|playlist|cantor/.test(topic)?'🎵':/amizade|amigo/.test(topic)?'🤝':/namoro|relacionamento/.test(topic)?'💜':/game|jogo/.test(topic)?'🎮':/esporte|futebol/.test(topic)?'⚽':/filme|cinema|serie/.test(topic)?'🎬':/livro|leitura/.test(topic)?'📚':/viagem|turismo/.test(topic)?'✈️':/tecnologia|programacao/.test(topic)?'💻':/comida|culinaria/.test(topic)?'🍴':'💬';
+}
+function chatRoomOrigin(chat){return chat?.id==='Mundial'||chat?.origin==='mundial'||chat?.origin==='internacionais'?'internacionais':'salas';}
+async function loadChatRoomSuggestions(chat){
+ const list=$('chat-rooms-preview'),status=$('chat-rooms-preview-status');
+ if(!chat||activeChat!==chat||!chat.ready)return;
+ const world=chatRoomOrigin(chat)==='internacionais';
+ $('chat-rooms-title').textContent=world?'Salas internacionais':'Salas brasileiras';
+ list.replaceChildren();status.textContent='Consultando salas disponíveis…';
+ try{
+  const params=new URLSearchParams({select:'id,nome,assunto,cidade,expira_em',order:'created_at.desc',limit:'12',id:world?'like.public:cidade_*':'neq.Global',cidade:world?'like.INT:*':'not.like.INT:*'});
+  const rows=await api.authenticated('/rest/v1/salas?'+params);
+  if(activeChat!==chat||!chat.ready)return;
+  if(!Array.isArray(rows))throw Error('Consulta inválida');
+  const available=rows.filter(r=>typeof r.id==='string'&&r.id.startsWith('public:')&&r.id!==chat.id&&Boolean(internationalRoom(r))===world&&(!r.expira_em||Date.parse(r.expira_em)>Date.now())&&(planVerified&&(isPremium||isSubjectRoom(r)))).slice(0,4);
+  for(const room of available){
+    const btn=make('button','chat-room-tile');btn.type='button';
+    const details=make('span','chat-room-tile-details');
+    details.append(make('strong',null,room.nome||'Sala'),make('small',null,internationalRoom(room)?.name||room.cidade||room.assunto||'Conversa'));
+    btn.append(make('span','room-topic-icon',roomSymbol(room)),details);
+    btn.addEventListener('click',()=>{if(activeChat===chat&&chat.ready)void openChat({id:room.id,name:room.nome||'Sala',cidade:room.cidade||'',expira_em:room.expira_em,origin:chatRoomOrigin(chat)});});list.append(btn);
+  }
+  status.textContent=available.length?'Salas disponíveis no momento da consulta.':'Nenhuma outra sala disponível para seu plano.';
+ }catch{if(activeChat===chat)status.textContent='Não foi possível consultar as salas agora.';}
+}
 function appendRoom(room) {
   const card = make('article', 'room-card');
   const byCity = Boolean(room.cidade?.trim());
   const international = internationalRoom(room);
   const info = make('div', 'room-main');
-  const topic = normalizeSearch(room.assunto);
-  const symbol = /musica/.test(topic) ? '🎵' : /amizade/.test(topic) ? '🤝' : /namoro|relacionamento/.test(topic) ? '💜' : /game|jogo/.test(topic) ? '🎮' : /esporte|futebol/.test(topic) ? '⚽' : '💬';
+  const symbol=roomSymbol(room);
   info.append(make('span', 'room-kind', international ? `${international.flag} ${international.name.toLocaleUpperCase('pt-BR')}` : byCity ? '📍 CIDADE' : `${symbol} ASSUNTO`));
   info.append(make('h2', null, room.nome || 'Sala sem nome'));
   if (international) info.append(make('p', 'room-subject', `${international.city} · ${international.language}`));
@@ -568,7 +596,7 @@ function appendRoom(room) {
       roomCountdownElements.push({ element: timer, expiresAt: room.expira_em });
     }
   }
-  card.append(info);
+  card.append(make('span','room-topic-icon',symbol),info);
   const actions = make('div', 'room-actions');
   const subject = isSubjectRoom(room);
   const shownPremium = visualPremium();
@@ -908,13 +936,41 @@ async function saveNameColor(hex) {
     renderNameColorOptions();
   }
 }
+let selectedChatPerson=null;
+function clearChatPerson(){
+ selectedChatPerson=null;$('chat-person-preview').hidden=true;$('chat-person-content').replaceChildren();
+}
+function showChatPerson(person,context,chat){
+ if(!context.stillAllowed())return;
+ const target=$('chat-person-content'),id=person.id;target.replaceChildren();
+ selectedChatPerson={id,chat,context};
+ const photo=safePhoto(person.foto_url)|| (Array.isArray(person.fotos_perfil)?person.fotos_perfil.map(safePhoto).find(Boolean):null);
+ const imageFrame=make('div','chat-person-photo');
+ if(photo){const image=make('img');image.src=photo;image.alt='Foto de '+person.nome;image.referrerPolicy='no-referrer';imageFrame.append(image);}
+ else imageFrame.append(make('span',null,'♡'));
+ target.append(imageFrame,make('h3',null,person.nome||'Pessoa no Afinzer'));
+ if(person.cidade_atual)target.append(make('p','chat-person-city',person.cidade_atual));
+ if(Number.isInteger(person.idade_publica)&&person.idade_publica>=18)target.append(make('p','chat-person-city',person.idade_publica+' anos'));
+ target.append(make('p','chat-person-status',context.status||'Na sala'));
+ const music=make('div','chat-person-music');music.append(make('strong',null,'♫ Minha trilha sonora'));
+ const track=make('div','chat-person-track');track.hidden=true;music.append(track,make('p','chat-person-empty','Nenhuma música compartilhada agora.'));target.append(music);selectedChatPerson.track=track;
+ const button=make('button','primary-action','Mostrar perfil completo');button.type='button';button.addEventListener('click',()=>void openRoomParticipant(id,true));target.append(button);
+ $('chat-person-preview').hidden=false;
+ void refreshChatPersonMusic(id,chat,track);
+}
+async function refreshChatPersonMusic(id,chat,track){
+ const [local,songs]=await Promise.all([getMusicTracks(api,[id]),getSpotifyTracks(api,[id])]);
+ if(selectedChatPerson?.track!==track||activeChat!==chat||!selectedChatPerson.context.stillAllowed())return;
+ if(local.has(id))renderMusicTrack(track,local.get(id));else renderSpotifyTrack(track,songs.get(id));
+}
 function resetRoomRoster(message = 'Conferindo presença…') {
+  clearChatPerson();$('chat-rooms-preview').replaceChildren();$('chat-rooms-preview-status').textContent='';
   $('chat-roster-list').replaceChildren();
   $('chat-roster-count').textContent = '—';
   $('chat-roster-status').textContent = message;
 }
 let openingRoomProfile=false;
-async function openRoomParticipant(id) {
+async function openRoomParticipant(id,full=false) {
   const chat=activeChat;
   if(!chat?.ready||!discoveries||!id||id===api.user.id||openingRoomProfile)return;
   openingRoomProfile=true;
@@ -928,6 +984,7 @@ async function openRoomParticipant(id) {
     if(!person){if(activeChat===chat)friendly('Este participante não está visível na sala agora. Pode estar off-line ou não ter mais conta disponível.',true,'chat-feedback');return;}
     await discoveries.openRoomProfile(id,{
       status:person.estado,
+      preview:full?null:(profile,context)=>showChatPerson(profile,context,chat),
       stillAllowed:()=>activeChat===chat&&chat.ready&&!blockedRoomAuthors.has(id),
       verify,
       origin:chat.origin||'salas',
@@ -964,6 +1021,7 @@ function renderRoomRoster(rows, music = new Map(), localMusic = new Map()) {
     row.append(dot, info);
     nodes.push(row);
   }
+  if(selectedChatPerson){const picked=selectedChatPerson;const row=rows.find(person=>person.id===picked.id);if(!row||blockedRoomAuthors.has(picked.id)||!picked.context.stillAllowed())clearChatPerson();else if(localMusic.has(picked.id))renderMusicTrack(picked.track,localMusic.get(picked.id));else renderSpotifyTrack(picked.track,music.get(picked.id));}
   $('chat-roster-list').replaceChildren(...nodes);
   $('chat-roster-count').textContent = String(nodes.length);
   $('chat-roster-status').textContent = nodes.length ? 'Participantes visíveis · atualização a cada 15s' : 'Nenhum participante visível nesta sala.';
@@ -1031,6 +1089,7 @@ async function openChat(room) {
       return;
     }
     chat.ready = true;
+    void loadChatRoomSuggestions(chat);
     void updateRoomRoster(chat);
     $('chat-time').textContent = chatAccessText(allowed);
     friendly('', false, 'chat-feedback');
@@ -1196,6 +1255,7 @@ async function blockRoomAuthor() {
     const rows = await api.authenticated(`/rest/v1/bloqueios_usuario?select=bloqueado_id&bloqueador_id=eq.${encodeURIComponent(api.user.id)}&bloqueado_id=eq.${encodeURIComponent(id)}`);
     if (!Array.isArray(rows) || !rows.some(row => row.bloqueado_id === id)) throw new Error('Bloqueio não confirmado');
     blockedRoomAuthors.add(id);
+    if(selectedChatPerson?.id===id)clearChatPerson();
     if (selectedRoomMessage === selected) {
       $('chat-message-actions').close();
       selectedRoomMessage = null;
@@ -1475,6 +1535,8 @@ export async function initWebApp(context) {
     void loadMessages();
   });
   $('chat-back').addEventListener('click', () => showView(activeChat?.origin || lastChatOrigin));
+  $('chat-person-clear').addEventListener('click',clearChatPerson);
+  $('chat-rooms-all').addEventListener('click',()=>showView(chatRoomOrigin(activeChat)));
   $('chat-name-color').addEventListener('click', () => openNameColorPicker('name'));
   $('chat-text-color').addEventListener('click', () => openNameColorPicker('text'));
   $('direct-name-color').addEventListener('click', () => openNameColorPicker('name', 'direct-feedback'));
