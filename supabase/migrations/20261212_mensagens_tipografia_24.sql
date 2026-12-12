@@ -1,0 +1,2 @@
+-- Compatível com mensagens anteriores e Android sem campos de estilo.
+alter table public.mensagens drop constraint mensagens_fonte_chat_valid_check, add constraint mensagens_fonte_chat_valid_check check (fonte_chat is null or fonte_chat in ('padrao', 'classica', 'monoespaco', 'arredondada', 'arial', 'verdana', 'tahoma', 'calibri', 'cambria', 'times', 'palatino', 'garamond', 'bookman', 'century', 'franklin', 'arial_black', 'impact', 'comic', 'consolas', 'lucida_console', 'lucida_sans', 'segoe', 'candara', 'corbel'));

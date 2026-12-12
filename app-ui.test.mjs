@@ -1,3 +1,4 @@
+let remoteWallpaper=null;
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { initWebApp } from './app.js';
@@ -51,11 +52,13 @@ globalThis.document = {
     : selector === '[data-room-filter]' ? filters : []
 };
 let allowDelete = true;
-globalThis.window = { scrollTo() {}, alert() {}, confirm: () => allowDelete, addEventListener() {}, localStorage: {
+const windowHandlers = new Map();
+globalThis.window = { scrollTo() {}, alert() {}, confirm: () => allowDelete, addEventListener(type,fn) {windowHandlers.set(type,fn);}, removeEventListener(type,fn){if(windowHandlers.get(type)===fn)windowHandlers.delete(type);}, localStorage: {
   getItem: key => savedPrefs.get(key) ?? null,
   setItem: (key, value) => savedPrefs.set(key, value)
 } };
-globalThis.history = { replaceState() {} };
+const routeEntries=[];
+globalThis.history = { replaceState(_s,_t,url){if(url?.startsWith('#')){location.hash=url;routeEntries[routeEntries.length?routeEntries.length-1:0]=url;}}, pushState(_s,_t,url){location.hash=url;routeEntries.push(url);} };
 let reloads = 0;
 globalThis.location = { hash: '', reload: () => { reloads++; } };
 const brazilianCities = JSON.parse(await readFile(new URL('./cidades_brasil.json', import.meta.url), 'utf8'));
@@ -101,6 +104,9 @@ const api = {
       hobbies: ['Música', 'Fotografia'], idiomas: ['Português', 'Inglês'],
       fotos_perfil: ['https://bzjwgvnyfunlwxfzbbbc.supabase.co/storage/v1/object/public/fotos/teste.jpg', null, null, null, null, null]
     }];
+    if (path.includes('/rpc/afinzer_fundo_obter')) return remoteWallpaper;
+    if (path.includes('/rpc/afinzer_fundo_salvar')) {if(!premiumActive)throw Error('Premium necessário');remoteWallpaper=JSON.parse(opts.body).p_fundo;return remoteWallpaper;}
+    if(path.includes('/rpc/afinzer_contagem_salas'))return Object.fromEntries(JSON.parse(opts.body).p_ids.map(id=>[id,1]));
     if (path.includes('/rpc/meu_premium_ativo')) return premiumActive;
     if (path.includes('/rpc/meu_plano_teste')) return {
       autorizado: testAuthorized, modo: testMode, premium_real: originalPremium,
@@ -430,12 +436,17 @@ assert.ok(aurora, 'Há fundos de tela predefinidos para Premium');
 aurora.fire('click');
 assert.equal(bodyClasses.has('premium-wallpaper-active'), true, 'Fundo premium aparece no site');
 assert.equal(JSON.parse(savedPrefs.get(`afinzer-wallpaper-v1:${uid}`)).id, 'aurora', 'Fundo persiste por conta no navegador');
+await flush();
+assert.equal(remoteWallpaper,'aurora','Tema sincronizado na conta');
+
 assert.equal($('preview-plan-note').hidden, true, 'Plano original não exibe aviso de teste');
 $('preview-plan').fire('change', { target: { value: 'free' } });
 await flush();
 assert.equal(planSwitches.at(-1), 'free', 'Selecionar Free chama RPC de troca efetiva');
 assert.equal(reloads, 1, 'Após trocar o plano, a área interna recarrega para aplicar permissões');
 await initWebApp(api);
+// Reload preserves the current hash. Explicitly open Deck before checking its Free controls.
+nav.find(node=>node.dataset.view==='deck').fire('click');
 await flush();
 assert.equal(find($('deck-card-area'), node => node.tag === 'button' && node.textContent === '💬 Conversar'), null, 'Free não exibe chamada direta Premium');
 nav.find(node => node.dataset.view === 'conversas').fire('click');
@@ -482,11 +493,17 @@ otherName.fire('click'); await flush();
 assert.match($('chat-feedback').textContent,/não está visível/);
 liveOther=true;
 otherName.fire('click'); await flush();
+assert.equal($('chat-person-preview').hidden,false);
+assert.ok(find($('chat-person-content'),node=>node.textContent==='Outro'));
+const fullProfile=find($('chat-person-content'),node=>node.textContent==='Mostrar perfil completo');
+assert.ok(fullProfile);fullProfile.fire('click');await flush();
 assert.equal($('discovery-dialog').open,true);
 const privateAction=find($('discovery-details'),node=>node.textContent==='💬 Chamar para conversa privada');
 assert.ok(privateAction?.disabled,'Free não pode iniciar conversa privada');
 $('discovery-close').fire('click');
 liveOther=false;
+$('chat-person-clear').fire('click');assert.equal($('chat-person-preview').hidden,true);
+assert.ok($('chat-rooms-preview').children.every(n=>n.className==='chat-room-tile'));
 const otherActions = find($('chat-messages'), node => node.className === 'chat-message-actions-button');
 assert.ok(otherActions, 'Mensagem alheia oferece opções de segurança');
 otherActions.fire('click');
@@ -624,4 +641,15 @@ $('chat-input').value='Teste mundial'; await $('chat-form').fire('submit'); awai
 assert.equal(sentMessages.at(-1).sala_id,'Mundial');
 assert.ok(publicTimeActions.filter(x=>x.p_acao==='entrar').length>=2);
 nav.find(node=>node.dataset.view==='perfil').fire('click'); await flush();
+nav.find(node=>node.dataset.view==='deck').fire('click'); await flush();
+nav.find(node=>node.dataset.view==='perfil').fire('click'); await flush();
+assert.deepEqual(routeEntries.slice(-2),['#deck','#perfil']);
+const routeCount=routeEntries.length;
+location.hash='#deck';windowHandlers.get('popstate')();await flush();
+assert.equal(panels.find(node=>node.dataset.panel==='deck').hidden,false);
+assert.equal(panels.find(node=>node.dataset.panel==='perfil').hidden,true);
+assert.equal(routeEntries.length,routeCount,'Retorno do navegador não cria nova entrada');
+location.hash='#perfil';windowHandlers.get('popstate')();await flush();
+assert.equal(panels.find(node=>node.dataset.panel==='perfil').hidden,false);
+console.log('OK: histórico interno Deck ↔ Perfil sem redirecionamento público.');
 console.log('OK: alternância real Free/Premium/original, recursos por plano, salas paginadas, criação, cor do nome e Conversa às Cegas com RPCs.');

@@ -8,7 +8,11 @@ export async function getMusicTracks(api,ids){if(!ids.length)return new Map();tr
 export function renderMusicTrack(target,t,{compact=false}={}){
  target.replaceChildren();target.hidden=true;if(!validMedia(t))return;
  const line=document.createElement('span');line.className='afinzer-music-track';
- line.textContent=(compact?'♫ ':t.kind==='video'?'▶ Assistindo agora: ':'♫ Reproduzindo agora: ')+t.title+(t.artist?' — '+t.artist:'')+' · '+musicLabel(t);
+ if(target.id==='profile-current-media'){
+  for(const [cls,value] of [['soundtrack-live-label',t.kind==='video'?'▶ Assistindo agora':'♫ Reproduzindo agora'],['soundtrack-title',t.title],['soundtrack-artist',t.artist||''],['soundtrack-source',musicLabel(t)]]){
+   if(!value)continue;const el=document.createElement('span');el.className=cls;el.textContent=value;line.append(el);
+  }
+ }else{line.textContent=(compact?'♫ ':t.kind==='video'?'▶ Assistindo agora: ':'♫ Reproduzindo agora: ')+t.title+(t.artist?' — '+t.artist:'')+' · '+musicLabel(t);}
  target.append(line);target.hidden=false;
  setTimeout(()=>{if(line.parentNode===target){target.replaceChildren();target.hidden=true;}},Math.max(0,Date.parse(t.expires_at)-Date.now()));
 }
@@ -42,7 +46,13 @@ function initDesktopMusic(api,bridge,track,header,webMode=false){
  const yt=webMode?null:$('desktop-youtube-open'),version=webMode?null:$('desktop-music-version');let youtubeAvailable=false;
  if(yt){yt.hidden=true;yt.disabled=true;yt.addEventListener('click',()=>{if(enabled.checked)bridge.postMessage({type:'afinzer-youtube-open',consent:true})});}
  $('desktop-music-settings').hidden=webMode;$('local-music-settings').hidden=!webMode;
- let pair=null,timer=null,busy=false,generation=0,pending=null,lastPush=0,lastMedia='',lastRenew=0;
+ let pair=null,timer=null,busy=false,generation=0,pending=null,lastPush=0,lastMedia='',lastRenew=0,stopping=false;
+ const toggle=$('soundtrack-share-toggle'),quickStatus=$('soundtrack-share-status');
+ const prefKey=`afinzer-music-consent-v1:${api.user.id}:${webMode?'web':'desktop'}`;
+ const remember=value=>{try{window.localStorage.setItem(prefKey,value?'1':'0')}catch{}};
+ const remembered=()=>{try{return window.localStorage.getItem(prefKey)==='1'}catch{return false}};
+ const setStatus=text=>{status.textContent=text;if(quickStatus)quickStatus.textContent=text;};
+ const syncToggle=()=>{if(toggle){toggle.checked=enabled.checked;toggle.disabled=stopping;}};
  const render=t=>{renderMusicTrack(track,t);if(header)renderMusicTrack(header,t);};
  const read=()=>new Promise(resolve=>{
    const id=crypto.randomUUID(); const timeout=setTimeout(()=>{pending=null;resolve({media:null,diagnostic:webMode?'web-missing':'bridge-timeout'})},7500);
@@ -54,18 +64,18 @@ function initDesktopMusic(api,bridge,track,header,webMode=false){
    const r=await fetch(DESKTOP_PUSH,{method:'POST',headers:{apikey:'sb_publishable_RX499hxGk3MI_WRF33POng_HcbiCl1O','Content-Type':'application/json'},body:JSON.stringify({p_key:p.key,p_source:p.source,p_title:t?.title||'',p_artist:t?.artist||'',p_kind:t?.kind||'media'}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
    return r.ok&&(await r.text()).trim()==='true';
  };
- const cancel=()=>{generation++;enabled.checked=false;if(yt)yt.disabled=true;if(timer){clearInterval(timer);timer=null;}pair=null;lastMedia='';render(null);};
+ const cancel=()=>{generation++;enabled.checked=false;syncToggle();if(yt)yt.disabled=true;if(timer){clearInterval(timer);timer=null;}pair=null;lastMedia='';render(null);};
  stopDesktopMusic=cancel;
- async function stop(){cancel();status.textContent='Desativando…';try{await call(api,'stop');status.textContent='Compartilhamento desativado.';}catch{status.textContent='Desativado nesta janela; a mídia publicada expira automaticamente.';}}
+ async function stop(){if(stopping)return;stopping=true;cancel();enabled.disabled=true;setStatus('Desativando…');try{await call(api,'stop');setStatus('Compartilhamento desativado.');}catch{setStatus('Desativado nesta janela; a mídia publicada expira automaticamente.');}finally{stopping=false;enabled.disabled=false;syncToggle();}}
  async function tick(){
-  if(busy||!enabled.checked)return;busy=true;const gen=generation;
+  if(busy||stopping||!enabled.checked)return;busy=true;const gen=generation;
   try{
    const result=await read();const t=result.media;if(gen!==generation||!enabled.checked)return;
    if(!t){
     if(pair&&lastMedia){try{await push(pair,null)}catch{}lastMedia='';}
     if(pair&&Date.now()-lastRenew>25000){try{if(await call(api,'renew',{p_hash:pair.hash})===true)lastRenew=Date.now();else pair=null;}catch{pair=null;}}
     if(gen!==generation)return;
-    render(null);status.textContent=({'web-missing':'Extensão não respondeu. Instale a extensão de teste e recarregue o Afinzer.','web-permission':'Abra a extensão e autorize os sites de mídia.','web-no-playing':'Nenhuma aba compatível emitindo som.','web-no-metadata':'Reprodução detectada, mas sem título compatível.','web-multiple':'Mais de uma aba está reproduzindo. Pause as outras.','web-busy':'Aguardando a próxima leitura.','web-error':'Não foi possível consultar a extensão.','native-unavailable':'Leitor Windows não instalado ou não autorizado.','native-no-metadata':'O leitor Windows não encontrou uma faixa compatível.','bridge-timeout':'O aplicativo Windows não respondeu à consulta de música.','no-session':'O Windows não informou uma sessão compatível. Confira se está usando a versão 0.1.4 ou mais recente.','vlc-no-title':'VLC sem título de faixa reconhecível.','vlc-no-sound':'VLC encontrado, mas sem atividade sonora detectada.','vlc-meter-error':'Não foi possível consultar a atividade sonora do VLC.','vlc-ambiguous':'Mais de um VLC está reproduzindo; nenhuma faixa foi compartilhada.','windows-no-title':'Media Player clássico não forneceu título de faixa reconhecível.','windows-no-sound':'Media Player encontrado, mas sem atividade sonora detectada.','windows-meter-error':'Não foi possível consultar a atividade sonora do Media Player.','windows-ambiguous':'Mais de um Media Player está reproduzindo; nenhuma faixa foi compartilhada.','not-playing':'Player encontrado, mas não está reproduzindo.','no-metadata':'Player reproduzindo, mas o Windows não forneceu um título compartilhável.','metadata-error':'O Windows não conseguiu ler os dados da faixa.','windows-error':'Não foi possível acessar as sessões de mídia do Windows.'})[result.diagnostic]||'Nenhuma faixa compatível recebida.';return;
+    render(null);setStatus(({'web-missing':'Extensão não respondeu. Instale a extensão de teste e recarregue o Afinzer.','web-permission':'Abra a extensão e autorize os sites de mídia.','web-no-playing':'Nenhuma aba compatível emitindo som.','web-no-metadata':'Reprodução detectada, mas sem título compatível.','web-multiple':'Mais de uma aba está reproduzindo. Pause as outras.','web-busy':'Aguardando a próxima leitura.','web-error':'Não foi possível consultar a extensão.','bridge-timeout':'O aplicativo Windows não respondeu à consulta de música.','no-session':'O Windows não informou uma sessão compatível. Confira se está usando a versão 0.1.4 ou mais recente.','vlc-no-title':'VLC sem título de faixa reconhecível.','vlc-no-sound':'VLC encontrado, mas sem atividade sonora detectada.','vlc-meter-error':'Não foi possível consultar a atividade sonora do VLC.','vlc-ambiguous':'Mais de um VLC está reproduzindo; nenhuma faixa foi compartilhada.','windows-no-title':'Media Player clássico não forneceu título de faixa reconhecível.','windows-no-sound':'Media Player encontrado, mas sem atividade sonora detectada.','windows-meter-error':'Não foi possível consultar a atividade sonora do Media Player.','windows-ambiguous':'Mais de um Media Player está reproduzindo; nenhuma faixa foi compartilhada.','not-playing':'Player encontrado, mas não está reproduzindo.','no-metadata':'Player reproduzindo, mas o Windows não forneceu um título compartilhável.','metadata-error':'O Windows não conseguiu ler os dados da faixa.','windows-error':'Não foi possível acessar as sessões de mídia do Windows.'})[result.diagnostic]||'Nenhuma faixa compatível recebida.');return;
    }
    if(!pair||pair.source!==t.source||Date.now()-pair.created>6900000){
     const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -76,7 +86,7 @@ function initDesktopMusic(api,bridge,track,header,webMode=false){
     pair={key,hash,source:t.source,created:Date.now()};lastMedia='';lastPush=0;lastRenew=Date.now();
    }
    if(Date.now()-lastRenew>25000){
-    if(await call(api,'renew',{p_hash:pair.hash})!==true){pair=null;lastMedia='';status.textContent='Autorização expirada; reconectando automaticamente.';return;}lastRenew=Date.now();
+    if(await call(api,'renew',{p_hash:pair.hash})!==true){pair=null;lastMedia='';setStatus('Autorização expirada; reconectando automaticamente.');return;}lastRenew=Date.now();
    }
    if(gen!==generation||!pair)return;
    const sig=JSON.stringify(t);
@@ -87,10 +97,24 @@ function initDesktopMusic(api,bridge,track,header,webMode=false){
    if(gen!==generation)return;
    const confirmed=(await getMusicTracks(api,[api.user.id])).get(api.user.id);
    if(gen!==generation)return;
-   render(confirmed);status.textContent=confirmed?'Compartilhamento ativo.':'Aguardando confirmação do servidor.';
-  }catch(error){if(gen===generation){render(null);status.textContent=({'pair':'O servidor não confirmou a autorização musical.','push':'A música foi capturada, mas o servidor não aceitou a publicação.'})[error?.message]||'Não foi possível confirmar o compartilhamento com o servidor.';}}
+   render(confirmed);setStatus(confirmed?'Compartilhamento ativo.':'Aguardando confirmação do servidor.');
+  }catch(error){if(gen===generation){render(null);setStatus(({'pair':'O servidor não confirmou a autorização musical.','push':'A música foi capturada, mas o servidor não aceitou a publicação.'})[error?.message]||'Não foi possível confirmar o compartilhamento com o servidor.');}}
   finally{busy=false;}
  }
- enabled.addEventListener('change',()=>{if(yt)yt.disabled=!youtubeAvailable||!enabled.checked;if(!enabled.checked){void stop();return;}generation++;status.textContent=webMode?'Consultando extensão de mídia…':'Consultando mídia do Windows…';timer=setInterval(()=>void tick(),5000);void tick();});
+ function changeSharing(value,persist=true){
+   if(stopping){syncToggle();return;}
+   if(persist)remember(value);
+   enabled.checked=value;syncToggle();
+   if(yt)yt.disabled=!youtubeAvailable||!value;
+   if(!value){void stop();return;}
+   if(timer)return;
+   generation++;setStatus(webMode?'Consultando extensão de mídia…':'Consultando mídia do Windows…');
+   timer=setInterval(()=>void tick(),5000);void tick();
+ }
+ enabled.addEventListener('change',()=>changeSharing(enabled.checked));
+ if(toggle){toggle.disabled=false;toggle.addEventListener('change',()=>changeSharing(toggle.checked));}
+ if(remembered())changeSharing(true,false);else{enabled.checked=false;syncToggle();setStatus('Compartilhamento desativado.');}
  window.addEventListener('pagehide',cancel);
+ window.addEventListener('pageshow',e=>{if(e.persisted&&remembered())changeSharing(true,false);});
+
 }

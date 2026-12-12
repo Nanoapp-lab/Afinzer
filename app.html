@@ -16,6 +16,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script defer src="/pwa.js"></script>
+<link rel="stylesheet" href="central-privacidade.css">
+<link rel="stylesheet" href="afinzer-neon.css">
 </head>
 <body data-portal-page="app">
   <div class="app-frame" id="app-frame" hidden>
@@ -24,16 +26,8 @@
         <img src="assets/afinzer-logo-animado.gif" width="252" height="74" alt="Afinzer — balões em movimento">
       </button>
       <div class="header-actions">
-        <span id="real-plan-pill" class="real-plan-pill">Plano real: verificando…</span>
         <span id="plan-pill" class="plan-pill">Verificando plano…</span>
-        <label id="test-plan-control" class="plan-preview-control" for="preview-plan" hidden>Modo de teste
-          <select id="preview-plan" aria-label="Alternar plano de teste Free ou Premium">
-            <option value="real">Plano original</option>
-            <option value="free">Testar Free</option>
-            <option value="premium">Testar Premium</option>
-          </select>
-        </label>
-        <a class="quiet-button" href="baixar.html">↓ Baixar Afinzer para Windows</a><a class="quiet-button" href="planos.html">Planos</a>
+        <a class="quiet-button" href="planos.html">Planos</a>
         <button type="button" id="logout" class="quiet-button">Sair</button>
       </div>
     </header>
@@ -49,6 +43,7 @@
         <button type="button" class="nav-item" data-view="responde" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-responde.webp" alt="" width="34" height="34"></span><span class="nav-label">Afinzer – Perguntas e respostas</span></button>
         <button type="button" class="nav-item" data-view="salas" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-salas.webp" alt="" width="34" height="34"></span><span class="nav-label">Salas</span></button>
         <button type="button" class="nav-item" data-view="perfil" aria-pressed="false"><span class="nav-icon-wrap" aria-hidden="true"><img src="assets/nav-perfil.webp" alt="" width="34" height="34"></span><span class="nav-label">Meu perfil</span></button>
+        <a class="app-legal-shortcut" href="central-privacidade.html" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.4-3.4 7.5-8 9-4.6-1.5-8-4.6-8-9V6l8-3z"/><path d="m9 12 2 2 4-4"/></svg><span>Privacidade e segurança</span></a>
       </nav>
 
       <main id="main-content" class="app-content">
@@ -183,18 +178,17 @@
         </section>
 
         <section class="view" data-panel="nacional" aria-labelledby="nacional-title" hidden>
-          <p class="overline">BRASIL · CONVERSA ABERTA</p><h1 id="nacional-title">Chat Nacional BR</h1>
-          <p class="lead">O Chat Global Brasil de sempre, com seu histórico preservado.</p>
+          <div class="national-hero"><div><p class="overline">BRASIL · CONVERSA ABERTA</p><h1 id="nacional-title">Chat Nacional BR</h1><p class="lead">O Chat Global Brasil de sempre, com seu histórico preservado.</p></div><img src="assets/nav-nacional.svg" width="132" height="132" alt=""></div>
           <p id="nacional-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
           <button type="button" id="open-national" class="primary-action">Entrar no Chat Nacional BR</button>
           <button type="button" class="outline-action" data-view="salas">Salas brasileiras</button>
         </section>
         <section class="view" data-panel="mundial" aria-labelledby="mundial-title" hidden>
-          <p class="overline">UMA COMUNIDADE, TODOS OS PAÍSES</p><h1 id="mundial-title">Chat Mundial</h1>
-          <p class="lead">Conversa global aberta, separada do chat brasileiro. Explore também salas por país, cidade e idioma.</p>
+          <div class="world-hero"><div class="world-hero-copy"><p class="overline">UMA COMUNIDADE, TODOS OS PAÍSES</p><h1 id="mundial-title">Chat Mundial</h1><p class="lead">Conversa global aberta, separada do chat brasileiro. Explore também salas por país, cidade e idioma.</p></div><img class="world-globe" src="assets/world-neon.svg" width="420" height="250" alt=""></div>
           <p id="mundial-plan-note" class="rooms-plan-note">Conferindo seu plano…</p>
           <div class="rooms-action-row"><button type="button" id="open-global" class="primary-action">Entrar no Chat Mundial</button>
           <button type="button" class="outline-action" data-view="internacionais" data-room-entry="internacional">Ver e criar salas internacionais</button></div>
+          <div class="world-discovery"><div class="world-discovery-heading"><div><p class="overline">CONHEÇA NOVAS CULTURAS</p><h2>Salas internacionais em destaque</h2></div><button class="world-see-all" type="button" data-view="internacionais" data-room-entry="internacional">Ver todas as salas →</button></div><div id="world-country-summary" class="world-country-summary" hidden></div><p id="world-rooms-status" class="muted-note" role="status">Consultando salas disponíveis…</p><div id="world-rooms-preview" class="world-rooms-preview"></div></div>
         </section>
 
         <section class="view" data-panel="direta" aria-labelledby="direct-title" hidden>
@@ -294,28 +288,36 @@
         </section>
 
         <section class="view" data-panel="perfil" aria-labelledby="profile-title" hidden>
+          <button type="button" class="back-button" data-view="deck">← Voltar ao Deck</button>
           <p class="overline">SEU PERFIL COMPLETO</p><h1 id="profile-title">Sua história, do seu jeito.</h1>
           <p class="lead">Veja as informações e as fotos que você cadastrou no Afinzer, seja sua conta Free ou Premium.</p>
-          <div class="own-profile-notice">✦ Esta é a visualização dos seus próprios dados. Ela não depende da prévia de planos no topo e não mostra informações privadas de outras pessoas.</div>
+          <div class="own-profile-notice">✦ Esta é a visualização dos seus próprios dados. As informações são os seus dados cadastrados. A visualização de outros perfis continua seguindo as regras de acesso.</div>
           <div class="profile-card profile-hero"><div class="profile-avatar" id="profile-avatar" aria-hidden="true">♡</div>
             <div class="profile-copy"><p class="overline">MEU PERFIL AFINZER</p><h2 id="profile-name">Seu perfil Afinzer</h2>
-              <div class="profile-identity-media"><p id="profile-city">Carregando dados…</p><p id="profile-age" class="profile-age"></p><div id="profile-current-media" class="profile-current-media" aria-live="polite" hidden></div></div>
-              <a href="conta.html" class="primary-action profile-edit">✎ Editar meus dados e fotos</a><a href="conta.html#seguranca" class="profile-text-link">🔒 Alterar minha senha</a></div>
+              <div class="profile-identity-media"><p id="profile-city">Carregando dados…</p><p id="profile-age" class="profile-age"></p></div>
+              <a href="conta.html" class="primary-action profile-edit">✎ Editar meus dados e fotos</a><a href="conta.html#seguranca" class="profile-text-link">🔒 Alterar minha senha</a><a href="central-privacidade.html" class="profile-text-link" target="_blank" rel="noopener noreferrer">🛡 Privacidade e segurança</a></div>
+            <section class="profile-soundtrack" aria-labelledby="soundtrack-title"><div class="soundtrack-heading"><h2 id="soundtrack-title">♫ Minha trilha sonora</h2><button type="button" id="soundtrack-settings-open" class="soundtrack-settings">Configurar →</button></div><p class="soundtrack-caption">O que estou ouvindo agora no Afinzer Music.</p><label class="soundtrack-toggle"><span>Compartilhar música</span><input type="checkbox" id="soundtrack-share-toggle" role="switch" aria-describedby="soundtrack-share-status" disabled><span class="soundtrack-switch" aria-hidden="true"></span></label><p id="soundtrack-share-status" class="soundtrack-share-status" role="status">Verificando compartilhamento…</p><div class="soundtrack-track"><div class="soundtrack-symbol" aria-hidden="true">♫</div><div class="soundtrack-information"><div id="profile-current-media" class="profile-current-media" aria-live="polite" hidden></div><p class="soundtrack-empty">Nenhuma mídia compartilhada agora.</p></div></div><p class="soundtrack-footer">Compartilhamento opcional de título e artista. Sua escolha fica salva neste navegador.</p></section>
           </div>
           <p id="profile-data-status" class="muted-note" role="status" aria-live="polite">Carregando seus dados cadastrados…</p>
-          <div class="profile-section-heading"><div><p class="overline">ATÉ SEIS FOTOS</p><h2>Minha galeria</h2></div><a href="conta.html" class="profile-text-link">Gerenciar fotos →</a></div>
-          <div id="profile-gallery" class="profile-gallery" aria-label="Suas fotos cadastradas"></div>
-          <section id="afinzer-youtube-panel" class="own-music-card" style="display:block"><p class="overline">♫ AFINZER MUSIC · SEM EXTENSÃO</p><h2>Ouça pelo próprio Afinzer</h2><p>Cole um link público do YouTube para abrir o player oficial. Não precisa instalar nada.</p><label for="afinzer-youtube-url">Link do vídeo</label><input id="afinzer-youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" maxlength="500" style="width:100%"><div class="spotify-actions"><button id="afinzer-youtube-load" type="button" class="primary-action">Abrir player</button><button id="afinzer-youtube-close" type="button" class="quiet-button" hidden>Fechar player</button></div><p class="muted-note">Ao abrir, o YouTube recebe dados técnicos da conexão para fornecer o vídeo. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade do Google</a>. A reprodução é opcional e mantém os controles e anúncios oficiais.</p><div id="afinzer-youtube-frame" hidden></div><p id="afinzer-youtube-status" role="status">Nenhum vídeo aberto. A identificação automática de título nesta opção ainda está em preparação.</p></section><div class="own-music-card local-music-panel" style="display:block"><p class="overline">♫ AFINZER MUSIC · GRATUITO</p><h2>Uma música pode começar uma amizade</h2><p>Compartilhe o que está ouvindo, se quiser. Use o Afinzer normalmente sem instalar nada.</p><div id="local-music-current" hidden></div><section id="desktop-music-settings" hidden><label class="spotify-consent"><input type="checkbox" id="desktop-music-enabled"> Autorizo mostrar a mídia atual (título e artista, quando disponíveis) no meu perfil, Deck e salas, incluindo o título visível do VLC ou Media Player clássico e metadados do Spotify ou da janela YouTube aberta no Afinzer.</label><p class="muted-note">O Afinzer consulta os metadados do Windows. A versão 0.1.4 também pode consultar o título visível da janela do VLC ou Media Player clássico (que pode vir do nome do arquivo) e verificar atividade sonora por indicador local, sem gravar áudio. Não controla o player, não abre arquivos nem envia caminhos. A autorização é opcional e pode ser retirada a qualquer momento.</p><p id="desktop-music-status" role="status">Desativado.</p><p class="muted-note" id="desktop-music-version">Versão do leitor será conferida ao autorizar.</p><button type="button" id="desktop-youtube-open" class="outline-action" hidden disabled>Abrir YouTube no Afinzer (teste)</button><p class="muted-note">Detecção experimental de VLC e Media Player clássicos, Spotify Desktop e YouTube aberto na janela exclusiva do Afinzer. Não são lidas outras abas do navegador.</p></section><section id="local-music-settings"><p>Compartilhe Spotify Web, YouTube ou YouTube Music pelo navegador, com a extensão opcional Afinzer Music Web.</p><label class="spotify-consent"><input type="checkbox" id="browser-music-enabled"> Autorizo consultar e compartilhar título e artista da mídia atual nas abas compatíveis.</label><p id="local-music-status" role="status">Desativado. A extensão é opcional.</p><p class="muted-note"><a href="music-privacidade.html">Privacidade do Afinzer Music</a></p><a class="primary-action" href="/downloads/AfinzerMusicWeb-beta.zip" download>↓ Extensão de teste Chrome/Edge</a><p class="muted-note">A extensão atual é um teste para desenvolvedores; as versões oficiais Edge e Firefox estão em preparação. Se não quiser instalar nada, use o player acima. VLC, Media Player clássico e Spotify Desktop ainda dependem de integração local.</p><button id="local-music-stop" type="button" class="quiet-button" hidden>Encerrar vínculo musical antigo</button></section></div><div class="own-music-card"><div><p class="overline">♫ COMPARTILHAMENTO MUSICAL · FREE E PREMIUM</p><h2>Minha trilha sonora</h2></div><p id="profile-music" role="status">Integração Spotify em preparação.</p><div id="spotify-current" hidden></div><label class="spotify-consent"><input type="checkbox" id="spotify-consent" disabled> Autorizo mostrar minha música atual a outros participantes do Afinzer enquanto estiver conectado.</label><div class="spotify-actions"><button type="button" id="spotify-connect" class="spotify-connect" disabled>Conectar Spotify</button><button type="button" id="spotify-disconnect" class="quiet-button" hidden>Desconectar e parar de compartilhar</button></div><p class="muted-note">Opcional. Sem reprodução de áudio, histórico musical ou cobrança. <a href="spotify-privacidade.html">Como funciona</a></p></div>
           <article class="own-info-card own-app-about">
             <h2>✨ Sobre mim</h2>
             <p class="own-presentation-text"><strong>Apresentação:</strong> <span id="profile-presentation">Carregando…</span></p>
-            <h3>🎨 HOBBIES</h3><ul id="profile-hobbies" class="profile-app-list"></ul>
-            <h3>🗣️ IDIOMAS</h3><ul id="profile-languages" class="profile-app-list"></ul>
+            <div class="profile-interests-grid"><section class="profile-interest-card"><h3>🎨 Hobbies e interesses</h3><ul id="profile-hobbies" class="profile-app-list"></ul></section><section class="profile-interest-card"><h3>🗣️ Idiomas</h3><ul id="profile-languages" class="profile-app-list"></ul></section></div><h3 class="profile-facts-heading">Informações pessoais</h3>
             <div id="profile-facts" class="profile-facts-list"></div>
           </article>
+          <div class="profile-section-heading"><div><p class="overline">ATÉ SEIS FOTOS</p><h2>Minha galeria</h2></div><a href="conta.html" class="profile-text-link">Gerenciar fotos →</a></div>
+          <div id="profile-gallery" class="profile-gallery" aria-label="Suas fotos cadastradas"></div>
+          <div id="afinzer-music-settings" class="own-music-card local-music-panel" style="display:block"><p class="overline">♫ AFINZER MUSIC · GRATUITO</p><h2>Uma música pode começar uma amizade</h2><p>Compartilhe o que está ouvindo, se quiser. Use o Afinzer normalmente sem instalar nada.</p><p class="muted-note"><a class="profile-text-link" href="music-privacidade.html" target="_blank" rel="noopener noreferrer">Política de privacidade do Afinzer Music</a></p><div id="local-music-current" hidden></div><section id="desktop-music-settings" hidden><label class="spotify-consent"><input type="checkbox" id="desktop-music-enabled"> Autorizo mostrar a mídia atual (título e artista, quando disponíveis) no meu perfil, Deck e salas, incluindo o título visível do VLC ou Media Player clássico e metadados do Spotify ou da janela YouTube aberta no Afinzer.</label><p class="muted-note">O Afinzer consulta os metadados do Windows. A versão 0.1.4 também pode consultar o título visível da janela do VLC ou Media Player clássico (que pode vir do nome do arquivo) e verificar atividade sonora por indicador local, sem gravar áudio. Não controla o player, não abre arquivos nem envia caminhos. A autorização é opcional e pode ser retirada a qualquer momento.</p><p id="desktop-music-status" role="status">Desativado.</p><p class="muted-note" id="desktop-music-version">Versão do leitor será conferida ao autorizar.</p><button type="button" id="desktop-youtube-open" class="outline-action" hidden disabled>Abrir YouTube no Afinzer (teste)</button><p class="muted-note">Detecção experimental de VLC e Media Player clássicos, Spotify Desktop e YouTube aberto na janela exclusiva do Afinzer. Não são lidas outras abas do navegador.</p></section><section id="local-music-settings"><p>Compartilhe Spotify Web, YouTube ou YouTube Music pelo navegador, com a extensão opcional Afinzer Music Web.</p><label class="spotify-consent"><input type="checkbox" id="browser-music-enabled"> Autorizo consultar e compartilhar título e artista da mídia atual nas abas compatíveis.</label><p id="local-music-status" role="status">Desativado. A extensão de teste precisa estar instalada.</p><a class="primary-action" href="/downloads/AfinzerMusicWeb-beta.zip" download>↓ Extensão de teste Chrome/Edge</a><p class="muted-note">Beta: extraia o ZIP e carregue a pasta em chrome://extensions ou edge://extensions no modo desenvolvedor. Autorize os sites pelo ícone da extensão. Não é necessário instalar o programa completo. VLC, Media Player clássico e Spotify Desktop ainda dependem de integração local.</p><button id="local-music-stop" type="button" class="quiet-button" hidden>Encerrar vínculo musical antigo</button></section></div><div class="own-music-card"><div><p class="overline">♫ COMPARTILHAMENTO MUSICAL · FREE E PREMIUM</p><h2>Minha trilha sonora</h2></div><p id="profile-music" role="status">Integração Spotify em preparação.</p><div id="spotify-current" hidden></div><label class="spotify-consent"><input type="checkbox" id="spotify-consent" disabled> Autorizo mostrar minha música atual a outros participantes do Afinzer enquanto estiver conectado.</label><div class="spotify-actions"><button type="button" id="spotify-connect" class="spotify-connect" disabled>Conectar Spotify</button><button type="button" id="spotify-disconnect" class="quiet-button" hidden>Desconectar e parar de compartilhar</button></div><p class="muted-note">Opcional. Sem reprodução de áudio, histórico musical ou cobrança. <a href="spotify-privacidade.html">Como funciona</a></p></div>
+          <section class="privacy-profile-card privacy-profile-compact" aria-labelledby="profile-privacy-heading"><h2 id="profile-privacy-heading">Privacidade e segurança</h2><nav class="profile-legal-links" aria-label="Documentos e suporte"><a href="termos-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Termos de uso</a><a href="privacidade-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Política de privacidade</a><a href="music-privacidade.html" target="_blank" rel="noopener noreferrer">Privacidade do Afinzer Music</a><a href="diretrizes-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Regras da comunidade</a><a href="seguranca.html" target="_blank" rel="noopener noreferrer">Segurança e prevenção de abusos</a><a href="exclusao.html" target="_blank" rel="noopener noreferrer">Exclusão de conta e dados</a><a href="licenca-windows.html" target="_blank" rel="noopener noreferrer">Licença do aplicativo Windows</a><a href="central-privacidade.html" target="_blank" rel="noopener noreferrer">Central completa →</a><a href="mailto:suporte@zetriv.com.br">Suporte</a></nav></section>
           <div class="profile-section-heading"><div><p class="overline">SEUS DADOS NO AFINZER</p><h2>Editar informações</h2></div><a href="conta.html" class="profile-text-link">Atualizar informações →</a></div>
           <div class="home-note">Seu perfil segue a visualização Free ou Premium do aplicativo. Você pode editar seus dados cadastrados em qualquer plano.</div>
-          <button type="button" id="wallpaper-profile-open" class="outline-action wallpaper-profile-button" hidden>🖼 Personalizar o fundo da minha tela · Premium</button>
+          <button type="button" id="wallpaper-profile-open" class="outline-action wallpaper-profile-button" hidden>🖼 Personalizar o fundo da minha tela · Premium</button><div class="profile-app-download"><a class="profile-text-link" href="baixar.html">↓ Baixar Afinzer para Windows (opcional)</a></div><details class="profile-test-tools" id="profile-test-tools" hidden><summary>Ferramentas de teste autorizadas</summary><div class="profile-test-row"><span id="real-plan-pill" class="real-plan-pill">Plano real: verificando…</span><label id="test-plan-control" class="plan-preview-control" for="preview-plan" hidden>Modo de teste
+          <select id="preview-plan" aria-label="Alternar plano de teste Free ou Premium">
+            <option value="real">Plano original</option>
+            <option value="free">Testar Free</option>
+            <option value="premium">Testar Premium</option>
+          </select>
+        </label></div></details>
         </section>
 
         <section class="view" data-panel="chat" aria-labelledby="chat-title" hidden>
@@ -323,14 +325,14 @@
           <div class="chat-heading"><div><p class="overline">CONVERSA AO VIVO</p><h1 id="chat-title">Chat Mundial</h1></div><div class="chat-status"><span id="chat-time" class="chat-time">Conferindo acesso…</span><span id="chat-room-countdown" class="chat-room-countdown" aria-label="Tempo restante da sala" hidden></span></div></div>
           <p id="chat-expiration-warning" class="chat-expiration-warning" role="status" aria-live="polite" hidden></p>
           <p id="chat-feedback" class="chat-feedback" role="status" aria-live="polite"></p>
-          <div class="retro-chat-layout">
-            <div id="chat-messages" class="chat-messages linear-chat uol-chat" role="log" aria-label="Mensagens da conversa"></div>
+          <div class="chat-social-layout"><div class="chat-conversation-column"><div class="retro-chat-layout">
+            <div id="chat-messages" class="chat-messages linear-chat uol-chat" tabindex="0" role="log" aria-label="Mensagens da conversa"></div>
             <details class="retro-chat-roster" open><summary><strong>👥 Na sala</strong> <span id="chat-roster-count">—</span></summary><div id="chat-roster-list" role="list" aria-label="Participantes visíveis na sala. Clique no nome para abrir o perfil"></div><p id="chat-roster-status" role="status" class="roster-status">Conferindo presença…</p></details>
           </div>
           <div class="chat-format-toolbar" role="group" aria-label="Estilo da sua mensagem">
             <div class="chat-format-title"><span>✦ Seu estilo de conversa</span><small>Personalize a escrita como nos clássicos bate-papos</small></div>
             <label for="chat-font">Fonte
-              <select id="chat-font" aria-label="Fonte da mensagem"><option value="padrao">Moderna</option><option value="classica">Clássica</option><option value="monoespaco">Máquina de escrever</option><option value="arredondada">Descontraída</option></select>
+              <select id="chat-font" aria-label="Fonte da mensagem (24 opções)"><option value="padrao">Moderna</option><option value="classica">Clássica · Georgia</option><option value="monoespaco">Máquina de escrever</option><option value="arredondada">Descontraída · Trebuchet</option><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="tahoma">Tahoma</option><option value="calibri">Calibri</option><option value="cambria">Cambria</option><option value="times">Times New Roman</option><option value="palatino">Palatino</option><option value="garamond">Garamond</option><option value="bookman">Bookman</option><option value="century">Century Gothic</option><option value="franklin">Franklin Gothic</option><option value="arial_black">Arial Black</option><option value="impact">Impact</option><option value="comic">Comic Sans</option><option value="consolas">Consolas</option><option value="lucida_console">Lucida Console</option><option value="lucida_sans">Lucida Sans</option><option value="segoe">Segoe UI</option><option value="candara">Candara</option><option value="corbel">Corbel</option></select>
             </label>
             <label for="chat-font-size">Tamanho
               <select id="chat-font-size" aria-label="Tamanho da mensagem"><option value="14">Pequena · 14</option><option value="16" selected>Normal · 16</option><option value="18">Média · 18</option><option value="20">Grande · 20</option><option value="22">Extra · 22</option></select>
@@ -343,7 +345,7 @@
             <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Escreva sua mensagem…" aria-describedby="chat-keyboard-hint" disabled required></textarea>
             <button type="submit" id="chat-send" class="primary-action" disabled>Enviar</button>
           </form>
-          <p id="chat-keyboard-hint" class="chat-keyboard-hint">Enter envia a mensagem · Shift+Enter pula uma linha</p>
+          <p id="chat-keyboard-hint" class="chat-keyboard-hint">Enter envia a mensagem · Shift+Enter pula uma linha</p><section class="chat-room-suggestions" aria-labelledby="chat-rooms-title"><div class="chat-room-heading"><h2 id="chat-rooms-title">Salas brasileiras</h2><button type="button" id="chat-rooms-all" class="outline-action">Ver todas →</button></div><p id="chat-rooms-preview-status" class="muted-note" role="status"></p><div id="chat-rooms-preview" class="chat-room-preview-grid"></div></section></div><aside id="chat-person-preview" class="chat-person-preview" aria-labelledby="chat-person-title" hidden><div class="chat-room-heading"><h2 id="chat-person-title">Perfil na sala</h2><button type="button" id="chat-person-clear" class="quiet-button" aria-label="Fechar prévia">✕</button></div><div id="chat-person-content"></div></aside></div>
         </section>
 
         <dialog id="chat-message-actions" class="name-color-dialog chat-safety-dialog" aria-labelledby="chat-safety-title">
@@ -374,7 +376,7 @@
           <div id="wallpaper-options" class="wallpaper-options" role="group" aria-label="Fundos disponíveis"></div>
           <label class="wallpaper-upload" for="wallpaper-file">📷 Escolher foto do meu dispositivo</label>
           <input id="wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="wallpaper-privacy-note">
-          <p id="wallpaper-privacy-note" class="wallpaper-privacy-note">A foto fica somente neste navegador e não é enviada ao Supabase. Não aparecerá no aplicativo ou em outros dispositivos.</p>
+          <p id="wallpaper-privacy-note" class="wallpaper-privacy-note">Os temas do Afinzer ficam salvos na sua conta. Uma foto pessoal fica salva somente neste navegador, por privacidade, e não é enviada ao servidor. Ao entrar novamente, seu fundo é restaurado automaticamente.</p>
           <p id="wallpaper-feedback" class="muted-note" role="status" aria-live="polite"></p>
         </dialog>
 
@@ -424,6 +426,19 @@
           <div class="discovery-safety"><span>Segurança e privacidade</span><div><button type="button" id="discovery-report" class="outline-action">Denunciar perfil</button><button type="button" id="discovery-block" class="outline-action danger-action">Bloquear perfil</button></div></div>
         </dialog>
       </main>
+      <footer class="app-institutional-footer" aria-label="Informações institucionais do Afinzer">
+        <nav class="app-legal-links" aria-label="Documentos legais e suporte">
+          <a href="termos-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Termos de uso</a>
+          <a href="privacidade-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Privacidade</a>
+          <a href="diretrizes-beta-2026-12-10-v1.html" target="_blank" rel="noopener noreferrer">Regras da comunidade</a>
+          <a href="seguranca.html" target="_blank" rel="noopener noreferrer">Segurança</a>
+          <a href="exclusao.html" target="_blank" rel="noopener noreferrer">Exclusão de conta</a>
+          <a href="music-privacidade.html" target="_blank" rel="noopener noreferrer">Afinzer Music</a>
+          <a href="central-privacidade.html" target="_blank" rel="noopener noreferrer">Central de privacidade</a>
+          <a href="mailto:suporte@zetriv.com.br">Contato e suporte</a>
+        </nav>
+        <div class="app-legal-meta"><span>© 2026 Afinzer</span><span><strong>Zetriv Technologies LTDA</strong></span><span class="app-legal-age"><strong>18+</strong> Exclusivo para maiores de 18 anos</span></div>
+      </footer>
     </div>
   </div>
 </body>
