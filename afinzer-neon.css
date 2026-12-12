@@ -99,3 +99,13 @@ body:not(.premium-wallpaper-active){background:radial-gradient(ellipse at 94% 13
 .profile-legal-links a{color:#d7b9e8;text-decoration:underline;text-underline-offset:3px;padding:3px 0}
 .profile-legal-links a:hover,.profile-legal-links a:focus-visible{color:#fff}
 @media(max-width:700px){.profile-legal-links a{padding:7px 0}}
+
+/* Afinzer Music — verde-limão da marca, aprovado para o painel musical. */
+.profile-soundtrack{border-color:#c4ff45;background:radial-gradient(ellipse at 0% 0%,#367b143d,transparent 70%),linear-gradient(145deg,#102b18,#071b15);box-shadow:0 0 18px #a7ef343d,inset 0 0 16px #8fe82d20}
+.profile-soundtrack .soundtrack-settings{background:#0e2418;border-color:#b8ec49;color:#f5ffe9}
+.profile-soundtrack .soundtrack-settings:hover{background:#254424}
+.profile-soundtrack .soundtrack-settings:focus-visible{outline:2px solid #d5ff78;outline-offset:3px}
+.profile-soundtrack .soundtrack-track{background:#071b12;border-color:#76c342}
+.profile-soundtrack .soundtrack-symbol{background:linear-gradient(145deg,#c6f83c 0%,#389e24 52%,#08764b 100%);box-shadow:0 0 14px #9eed3d45;color:#fff;text-shadow:0 1px 4px #16431a}
+.profile-soundtrack .soundtrack-live-label,.profile-soundtrack .soundtrack-source{color:#c4f85c}
+.profile-soundtrack .soundtrack-caption,.profile-soundtrack .soundtrack-footer,.profile-soundtrack .soundtrack-artist,.profile-soundtrack .soundtrack-empty{color:#d0e5c9}
