@@ -1358,6 +1358,7 @@ export async function initWebApp(context) {
     configureRoomType();
   }
   $('app-home').addEventListener('click', () => showView('inicio'));
+  $('soundtrack-settings-open').addEventListener('click',()=> $('afinzer-music-settings').scrollIntoView({block:'start',behavior:'auto'}));
   $('preview-plan').addEventListener('change', event => void changeTestPlan(event.target.value));
   $('preview-return-real').addEventListener('click', () => void changeTestPlan('real'));
   document.querySelectorAll('[data-view]').forEach(button => {
