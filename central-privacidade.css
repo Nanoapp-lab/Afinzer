@@ -1,0 +1,18 @@
+/* Shared public legal links. No script or account data is necessary. */
+.legal-footer-links{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:18px 0;line-height:1.6;font-size:.92rem}
+.legal-footer-links a,.privacy-support a,.privacy-hub header a{color:#e6b8fc;text-decoration:underline;text-underline-offset:3px}
+.privacy-hub{margin-bottom:48px}
+.privacy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0}
+.privacy-item{display:flex;flex-direction:column;gap:9px;min-width:0;padding:20px;border:1px solid #654777;border-radius:16px;background:#251832;color:#fff;text-decoration:none}
+.privacy-item strong{font-size:1.1rem;color:#f6e7ff}
+.privacy-item span{color:#d8c9e0;line-height:1.5;font-size:.94rem}
+.privacy-item .privacy-open{color:#e2b0ff;font-weight:600}
+.privacy-item:hover{border-color:#ca8cf2;background:#30203f}
+.privacy-item:focus-visible,.legal-footer-links a:focus-visible{outline:2px solid #e3b3ff;outline-offset:4px}
+.privacy-support{padding:18px;border:1px solid #654777;border-radius:16px}
+.privacy-support h2{margin-top:0}
+.privacy-profile-card{margin:18px 0;padding:20px;background:#251832;border:1px solid #654777;border-radius:16px}
+.privacy-profile-card h2{margin:0 0 8px;color:#fff;font-size:1.25rem}
+.privacy-profile-card p{color:#dbcce4;line-height:1.5;margin:8px 0}
+.privacy-profile-card .privacy-grid{margin:12px 0}
+@media(max-width:640px){.privacy-grid{grid-template-columns:1fr}.legal-footer-links{gap:8px 16px}.privacy-profile-card{padding:14px}}

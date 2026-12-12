@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Afinzer Music Web (Beta)",
+  "version": "0.1.0",
+  "description": "Compartilha voluntariamente a mídia atual no Afinzer, sem ler outras páginas.",
+  "permissions": [
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "https://www.youtube.com/*",
+    "https://music.youtube.com/*",
+    "https://open.spotify.com/*"
+  ],
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://afinzer.com.br/app.html*",
+        "https://www.afinzer.com.br/app.html*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "incognito": "not_allowed"
+}

@@ -1,7 +1,7 @@
 [Setup]
 AppId=Afinzer.Desktop.Beta
 AppName=Afinzer
-AppVersion=0.1.2
+AppVersion=0.1.4
 AppPublisher=Zetriv Technologies LTDA
 AppPublisherURL=https://afinzer.com.br
 DefaultDirName={localappdata}\Programs\Afinzer
@@ -15,12 +15,15 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=afinzer-desktop.ico
+LicenseFile=Licenca-Afinzer.txt
 InfoBeforeFile=Informacoes-privacidade.txt
 UninstallDisplayIcon={app}\Afinzer.exe
 CloseApplications=yes
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 [Files]
+Source: "Licenca-Afinzer.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "Informacoes-privacidade.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\desktop-build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\desktop-prereq\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2
 [Icons]
@@ -32,6 +35,11 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: un
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; Flags: waituntilterminated; Check: NeedsWebView2
 Filename: "{app}\Afinzer.exe"; Description: "Abrir Afinzer"; Flags: nowait postinstall skipifsilent
 [Code]
+function InitializeSetup(): Boolean;
+begin
+ Result := not WizardSilent;
+ if not Result then Log('Instalação silenciosa bloqueada: aceite interativo obrigatório.');
+end;
 function ValidVersion(Root: Integer): Boolean;
 var V: String;
 begin

@@ -67,3 +67,16 @@ let icoOffset=icoHeader.length;
 for(let i=0;i<iconSizes.length;i++){const pos=6+i*16,n=iconSizes[i],b=iconPngs[i];icoHeader[pos]=icoHeader[pos+1]=n===256?0:n;icoHeader.writeUInt16LE(1,pos+4);icoHeader.writeUInt16LE(24,pos+6);icoHeader.writeUInt32LE(b.length,pos+8);icoHeader.writeUInt32LE(icoOffset,pos+12);icoOffset+=b.length;}
 await writeFile(resolve(out,'assets','afinzer-desktop.ico'),Buffer.concat([icoHeader,...iconPngs]));
 console.log('Afinzer PWA: arquivos estáticos e três ícones gerados.');
+
+// Package the exact extension source; no dependency or binary from third parties.
+const extRoot=resolve(root,'connectors/afinzer-web');
+const files=['manifest.json','background.mjs','reader.mjs','bridge.js','popup.html','popup.mjs','LEIA-ME.txt'];
+let offset=0;const parts=[],central=[];
+for(const name of files){
+ const bytes=await readFile(resolve(extRoot,name)),n=Buffer.from(name),crc=crc32(bytes),local=Buffer.alloc(30),entry=Buffer.alloc(46);
+ local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);local.writeUInt32LE(crc,14);local.writeUInt32LE(bytes.length,18);local.writeUInt32LE(bytes.length,22);local.writeUInt16LE(n.length,26);
+ entry.writeUInt32LE(0x02014b50,0);entry.writeUInt16LE(20,4);entry.writeUInt16LE(20,6);entry.writeUInt32LE(crc,16);entry.writeUInt32LE(bytes.length,20);entry.writeUInt32LE(bytes.length,24);entry.writeUInt16LE(n.length,28);entry.writeUInt32LE(offset,42);
+ parts.push(local,n,bytes);central.push(entry,n);offset+=local.length+n.length+bytes.length;
+}
+const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(files.length,8);end.writeUInt16LE(files.length,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);
+await mkdir(resolve(out,'downloads'),{recursive:true});await writeFile(resolve(out,'downloads/AfinzerMusicWeb-beta.zip'),Buffer.concat([...parts,directory,end]));

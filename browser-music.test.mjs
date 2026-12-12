@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {readPlaying,trustedPage,mediaOrigin,validResult} from './connectors/afinzer-web/reader.mjs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),m=JSON.parse(read('./connectors/afinzer-web/manifest.json'));
+assert.deepEqual(m.permissions,['scripting']);assert.equal(m.incognito,'not_allowed');assert.equal(m.optional_host_permissions.length,3);
+assert.equal(trustedPage('https://afinzer.com.br/app.html#perfil'),true);assert.equal(trustedPage('https://afinzer.com.br.evil.test/app.html'),false);assert.equal(trustedPage('https://afinzer.com.br/entrar.html'),false);assert.equal(mediaOrigin('https://www.youtube.com.evil.test/'),null);
+let paused=false,ad=false;
+Object.defineProperty(globalThis,'location',{value:new URL('https://www.youtube.com/watch?v=test'),configurable:true});
+Object.defineProperty(globalThis,'navigator',{value:{mediaSession:{playbackState:'playing',metadata:{title:'Faixa teste',artist:'Artista teste'}}},configurable:true});
+globalThis.document={querySelector:s=>s.includes('.ad-showing')&&ad?{}:null,querySelectorAll:()=>[{paused,ended:false,readyState:4}]};
+assert.deepEqual(readPlaying(),{source:'youtube',kind:'video',title:'Faixa teste',artist:'Artista teste'});assert.equal(validResult(readPlaying(),'https://www.youtube.com'),true);assert.equal(validResult(readPlaying(),'https://open.spotify.com'),false);
+paused=true;navigator.mediaSession.playbackState='paused';assert.equal(readPlaying(),null);
+paused=false;navigator.mediaSession.playbackState='playing';ad=true;assert.equal(readPlaying(),null);ad=false;
+globalThis.location.href='https://open.spotify.com/';assert.equal(readPlaying().source,'spotify');navigator.mediaSession.metadata.title='C:/privado.mp3';assert.equal(readPlaying(),null);
+assert.match(read('./music-web.mjs'),/webMode\?'browser-music-enabled'/);
+assert.match(read('./app.html'),/id="browser-music-enabled"/);
+console.log('OK: permissões limitadas, origem, pausa, anúncio e dados de mídia simulados.');

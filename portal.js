@@ -84,7 +84,7 @@ async function isAdmin() {
   });
   return allowed === true;
 }
-async function signOut() {
+async function signOut(closeAfter = false) {
   const token = await getToken();
   if(token && sessionStorage.getItem('afinzer_spotify_session')){try{const {stopSpotifyBeforeLogout}=await import('./spotify-web.mjs');await stopSpotifyBeforeLogout({authenticated});}catch{/* expiração no servidor */}}
   if(token){try{const {stopMusicBeforeLogout}=await import('./music-web.mjs');await stopMusicBeforeLogout({authenticated});}catch{}}
@@ -93,7 +93,12 @@ async function signOut() {
     catch { /* The local session is cleared even if the network fails. */ }
   }
   clearSession();
-  location.replace('entrar.html');
+  if(closeAfter === true){
+    try{window.chrome?.webview?.postMessage({type:'afinzer-legal-decline'});}catch{}
+    try{window.close();}catch{}
+    if(window.chrome?.webview) await new Promise(resolve=>setTimeout(resolve,350));
+  }
+  location.replace(closeAfter === true ? 'entrar.html?termos=recusados' : 'entrar.html');
 }
 function attachLogout() {
   element('logout')?.addEventListener('click', signOut);
@@ -104,6 +109,7 @@ async function redirectToLogin() {
 }
 
 async function initLogin() {
+  if (new URLSearchParams(location.search).get('termos') === 'recusados') setMessage('Acesso encerrado: os termos não foram aceitos.',true);
   if (new URLSearchParams(location.search).get('senha') === 'alterada') {
     setMessage('Sua senha foi alterada. Entre com a nova senha.');
     history.replaceState(null, '', location.pathname);
@@ -171,6 +177,8 @@ async function initAccount() {
   try {
     const user = await currentUser();
     if (!user?.id) return redirectToLogin();
+    const legal=await legalStatus().catch(()=>null);
+    if(legal?.versao!==LEGAL_VERSION||legal?.aceito!==true)return location.replace('aceite.html');
     element('account-email').textContent = user.email || 'Conta autenticada';
     element('account-content').hidden = false;
     const securityDetails = element('change-password-details');
@@ -217,12 +225,48 @@ async function initAccount() {
   } catch { redirectToLogin(); }
 }
 
+const LEGAL_VERSION = 'beta-2026-12-10-v1';
+async function legalStatus() {
+  return authenticated('/rest/v1/rpc/afinzer_termos_status',{method:'POST',body:'{}'});
+}
+async function initLegalAccept() {
+  const status=element('legal-feedback'), submit=element('legal-submit'), check=element('legal-consent');
+  let ready=false;
+  element('legal-decline').addEventListener('click',()=>signOut(true));
+  check.addEventListener('change',()=>{submit.disabled=!(ready&&check.checked);});
+  element('legal-accept-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!ready||!check.checked)return;
+    submit.disabled=true;
+    status.textContent='Registrando sua aceitação…';
+    try{
+      const result=await authenticated('/rest/v1/rpc/afinzer_termos_aceitar',{method:'POST',body:JSON.stringify({p_versao:LEGAL_VERSION,p_plataforma:globalThis.window?.chrome?.webview?'windows':'web'})});
+      if(result?.versao!==LEGAL_VERSION||result?.aceito!==true)throw Error('Aceite não confirmado');
+      location.replace('app.html');
+    }catch{status.textContent='Não foi possível confirmar seu aceite. Tente novamente.';submit.disabled=!check.checked;}
+  });
+  try{
+    const user=await currentUser();
+    if(!user?.id)return redirectToLogin();
+    const result=await legalStatus();
+    if(result?.versao!==LEGAL_VERSION||result?.ativo!==true)throw Error('Versão indisponível');
+    if(result.aceito===true)return location.replace('app.html');
+    ready=true;submit.disabled=!check.checked;
+    status.textContent='Leia os documentos e confirme para continuar.';
+  }catch(error){
+    if(error?.status===401||!session())return redirectToLogin();
+    status.textContent='Não foi possível verificar os termos. Atualize a página ou procure o suporte.';
+  }
+}
 async function initApp() {
   attachLogout();
   try {
     const user = await currentUser();
     if (!user?.id) return redirectToLogin();
+    const legal=await legalStatus().catch(()=>null);
+    if(legal?.versao!==LEGAL_VERSION||legal?.aceito!==true)return location.replace('aceite.html');
     const { initWebApp } = await import('./app.js');
+    element('app-frame').hidden=false;
     await initWebApp({ authenticated, getToken, user });
   } catch (error) {
     if (error?.status === 401 || !session()) return redirectToLogin();
@@ -640,6 +684,7 @@ async function initBillingTest(){
 const page = document.body.dataset.portalPage;
 if (page === 'login') initLogin();
 if (page === 'app') initApp();
+if (page === 'legal-accept') initLegalAccept();
 if (page === 'account') initAccount();
 if (page === 'admin') initAdmin();
 
