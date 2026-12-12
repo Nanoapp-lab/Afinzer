@@ -104,6 +104,7 @@ const api = {
     }];
     if (path.includes('/rpc/afinzer_fundo_obter')) return remoteWallpaper;
     if (path.includes('/rpc/afinzer_fundo_salvar')) {if(!premiumActive)throw Error('Premium necessário');remoteWallpaper=JSON.parse(opts.body).p_fundo;return remoteWallpaper;}
+    if(path.includes('/rpc/afinzer_contagem_salas'))return Object.fromEntries(JSON.parse(opts.body).p_ids.map(id=>[id,1]));
     if (path.includes('/rpc/meu_premium_ativo')) return premiumActive;
     if (path.includes('/rpc/meu_plano_teste')) return {
       autorizado: testAuthorized, modo: testMode, premium_real: originalPremium,

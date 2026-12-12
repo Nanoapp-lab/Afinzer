@@ -248,8 +248,10 @@ async function uploadWallpaper(event) {
     return;
   }
   $('wallpaper-feedback').textContent = 'Preparando sua foto…';
-  const objectUrl = URL.createObjectURL(file);
+  const account=wallpaperKey(),revision=++wallpaperRevision;
   try {
+    // data: is already allowed by the site's CSP; blob: is not needed.
+    const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Leitura'));reader.readAsDataURL(file);});
     const data = await new Promise((resolve, reject) => {
       const photo = new Image();
       photo.onload = () => {
@@ -260,19 +262,21 @@ async function uploadWallpaper(event) {
           canvas.width = Math.max(1, Math.round(photo.naturalWidth * scale));
           canvas.height = Math.max(1, Math.round(photo.naturalHeight * scale));
           canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
-          const encoded = canvas.toDataURL('image/jpeg', 0.74);
-          if (encoded.length > 1600000) throw new Error('Imagem muito grande');
+          let encoded='';
+          for(const quality of [.82,.68,.5,.32]){
+            encoded=canvas.toDataURL('image/jpeg',quality);
+            if(encoded.length<1100000&&encoded.startsWith('data:image/jpeg;base64,'))break;
+          }
+          if(encoded.length>=1100000||!encoded.startsWith('data:image/jpeg;base64,'))throw Error('Imagem muito grande');
           resolve(encoded);
         } catch (error) { reject(error); }
       };
       photo.onerror = () => reject(new Error('Imagem inválida'));
-      photo.src = objectUrl;
+      photo.src = source;
     });
-    saveWallpaper({ type: 'photo', data });
+    if(account===wallpaperKey()&&revision===wallpaperRevision&&planVerified&&isPremium)saveWallpaper({ type: 'photo', data });
   } catch {
-    $('wallpaper-feedback').textContent = 'Não foi possível preparar esta foto. Tente uma imagem menor ou outro formato.';
-  } finally {
-    URL.revokeObjectURL(objectUrl);
+    if(account===wallpaperKey()&&revision===wallpaperRevision)$('wallpaper-feedback').textContent='Não foi possível abrir esta imagem. Confira se é um JPG, PNG ou WebP válido.';
   }
 }
 const validColor = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : null;
@@ -563,16 +567,38 @@ async function loadChatRoomSuggestions(chat){
   if(activeChat!==chat||!chat.ready)return;
   if(!Array.isArray(rows))throw Error('Consulta inválida');
   const available=rows.filter(r=>typeof r.id==='string'&&r.id.startsWith('public:')&&r.id!==chat.id&&Boolean(internationalRoom(r))===world&&(!r.expira_em||Date.parse(r.expira_em)>Date.now())&&(planVerified&&(isPremium||isSubjectRoom(r)))).slice(0,4);
+  const entries=[];
   for(const room of available){
     const btn=make('button','chat-room-tile');btn.type='button';
     const details=make('span','chat-room-tile-details');
     details.append(make('strong',null,room.nome||'Sala'),make('small',null,internationalRoom(room)?.name||room.cidade||room.assunto||'Conversa'));
+    const label=roomCountLabel(room);details.append(label);entries.push({id:room.id,label});
     btn.append(make('span','room-topic-icon',roomSymbol(room)),details);
     btn.addEventListener('click',()=>{if(activeChat===chat&&chat.ready)void openChat({id:room.id,name:room.nome||'Sala',cidade:room.cidade||'',expira_em:room.expira_em,origin:chatRoomOrigin(chat)});});list.append(btn);
   }
+  void updateRoomCounts(entries,()=>activeChat===chat&&chat.ready);
+  chat.suggestionCounts=entries;
   status.textContent=available.length?'Salas disponíveis no momento da consulta.':'Nenhuma outra sala disponível para seu plano.';
  }catch{if(activeChat===chat)status.textContent='Não foi possível consultar as salas agora.';}
 }
+function roomCountLabel(room){
+ const label=make('span','room-live-count','• Presença não confirmada');
+ label.dataset.roomCount=room.id;
+ return label;
+}
+async function updateRoomCounts(entries,stillCurrent){
+ if(!entries.length)return;
+ try{
+  const data=await rpc('afinzer_contagem_salas',{p_ids:entries.map(e=>e.id)});
+  if(!stillCurrent())return;
+  for(const {id,label} of entries){
+   const count=data?.[id];
+   if(Number.isSafeInteger(count)&&count>=0){label.textContent='● '+count+(count===1?' pessoa na sala':' pessoas na sala');label.dataset.active=String(count>0);}
+   else{label.textContent='• Presença não disponível';label.dataset.active='false';}
+  }
+ }catch{if(stillCurrent())for(const {label} of entries){label.textContent='• Presença não confirmada';label.dataset.active='false';}}
+}
+let roomCountEntries=[];
 function appendRoom(room) {
   const card = make('article', 'room-card');
   const byCity = Boolean(room.cidade?.trim());
@@ -596,6 +622,7 @@ function appendRoom(room) {
       roomCountdownElements.push({ element: timer, expiresAt: room.expira_em });
     }
   }
+  const countLabel=roomCountLabel(room);info.append(countLabel);roomCountEntries.push({id:room.id,label:countLabel});
   card.append(make('span','room-topic-icon',symbol),info);
   const actions = make('div', 'room-actions');
   const subject = isSubjectRoom(room);
@@ -679,6 +706,7 @@ function renderRooms() {
   $('rooms-country-fields').hidden = roomFilter !== 'internacional';
   $('rooms-list').replaceChildren();
   roomCountdownElements = [];
+  roomCountEntries=[];
   $('rooms-count').textContent = `${rows.length} sala(s) nesta página${roomsHasNext ? ' · há mais salas' : ''}`;
   $('rooms-page-status').textContent = `Página ${roomsPage}`;
   $('rooms-previous').disabled = roomsPage <= 1;
@@ -695,6 +723,8 @@ function renderRooms() {
     return;
   }
   rows.forEach(appendRoom);
+  const entries=roomCountEntries;
+  void updateRoomCounts(entries,()=>isRoomList(currentView)&&roomCountEntries===entries);
   updateRoomCountdowns();
 }
 async function loadRooms(successMessage = '') {
@@ -1035,7 +1065,7 @@ async function updateRoomRoster(chat) {
     if (activeChat !== chat || !chat.ready) return;
     if (!Array.isArray(rows)) throw new Error('Presença indisponível');
     const ids=rows.map(person=>person.id);const [music,localMusic]=await Promise.all([getSpotifyTracks(api,ids),getMusicTracks(api,ids)]);
-    if(activeChat===chat && chat.ready)renderRoomRoster(rows,music,localMusic);
+    if(activeChat===chat && chat.ready){renderRoomRoster(rows,music,localMusic);if(chat.suggestionCounts)void updateRoomCounts(chat.suggestionCounts,()=>activeChat===chat&&chat.ready);}
   } catch {
     if (activeChat === chat) resetRoomRoster('Não foi possível atualizar a presença. Tentaremos novamente.');
   } finally {
@@ -1282,7 +1312,8 @@ async function loadMessages() {
     await Promise.all([syncNameColors(authorIds), syncTextColors(authorIds)]);
     if (activeChat !== chat) return;
     const target = $('chat-messages');
-    const wasNearBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 130;
+    const previousTop=target.scrollTop||0;
+    const wasNearBottom = !chat.messagesLoaded || target.scrollHeight - target.scrollTop - target.clientHeight < 32;
     const elements = [];
     for (const message of (Array.isArray(records) ? records.slice().reverse() : [])) {
       if (hiddenRoomMessages.has(message.id) || blockedRoomAuthors.has(message.id_remetente)) continue;
@@ -1340,6 +1371,8 @@ async function loadMessages() {
     if (!elements.length) elements.push(make('p', 'chat-empty', 'Ainda não há mensagens nesta conversa. Que tal dar o primeiro oi?'));
     target.replaceChildren(...elements);
     if (wasNearBottom) target.scrollTop = target.scrollHeight;
+    else target.scrollTop=previousTop;
+    chat.messagesLoaded=true;
   } catch {
     if (activeChat === chat) friendly('As mensagens não puderam ser atualizadas. Vamos tentar novamente.', true, 'chat-feedback');
   } finally {

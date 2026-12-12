@@ -154,3 +154,18 @@ body:not(.premium-wallpaper-active){background:radial-gradient(ellipse at 94% 13
 #rooms-list .room-empty{grid-column:1/-1}
 @media(max-width:1050px){.chat-social-layout:has(.chat-person-preview:not([hidden])){grid-template-columns:minmax(0,1fr)}.chat-person-preview{max-width:450px}.chat-person-photo{max-width:160px}}
 @media(max-width:700px){.chat-room-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-room-tile{padding:9px;gap:7px}.room-topic-icon{width:35px;height:35px;font-size:1.1rem}.chat-person-preview{max-width:none}.chat-room-suggestions{padding:12px}}
+
+/* A personalização deve ter precedência sobre o fundo neon padrão. */
+body.premium-wallpaper-active .retro-chat-layout #chat-messages,body.premium-wallpaper-active .chat-messages{background-image:linear-gradient(#08070e42,#08070e66),var(--afinzer-wallpaper);background-repeat:no-repeat;background-size:cover;background-position:center}
+body.premium-wallpaper-active .retro-chat-layout #chat-messages .chat-bubble{background:#140b2180}
+body.premium-wallpaper-active .retro-chat-layout #chat-messages .chat-bubble.mine{background:#39194a99}
+#chat-messages.uol-chat{overflow-y:scroll;overflow-x:hidden;scrollbar-gutter:stable;scrollbar-width:thin;touch-action:pan-y;overscroll-behavior-y:contain;overflow-anchor:none}
+#chat-messages.uol-chat>.chat-bubble{flex-shrink:0}
+#chat-messages::-webkit-scrollbar{width:10px}#chat-messages::-webkit-scrollbar-thumb{background:#a46bc1;border:2px solid #271632;border-radius:10px}#chat-messages::-webkit-scrollbar-track{background:#25152f}
+#rooms-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;align-items:start}
+#rooms-list .room-card{padding:12px;max-width:355px;gap:9px;min-width:0;border-color:#9b5eb8;box-shadow:0 0 12px #a844d524}
+#rooms-list .room-topic-icon{width:42px;height:42px}#rooms-list .room-card h2{font-size:1rem}#rooms-list .room-card .room-subject{font-size:.78rem}#rooms-list .room-card .room-expires{font-size:.7rem}
+#rooms-list .room-card .room-actions{gap:7px;padding-top:8px;justify-content:flex-start}#rooms-list .room-card .room-actions .lock-label{flex-basis:100%;max-width:none}#rooms-list .room-card .room-actions button{font-size:.72rem;padding:7px 9px;min-height:33px;white-space:normal}
+.room-live-count{display:block;font-size:.73rem;font-weight:650;color:#c6b4d4;margin-top:5px}.room-live-count[data-active=true]{color:#a5ef98}
+.chat-room-preview-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr))}.chat-room-tile{max-width:255px}
+@media(max-width:700px){#rooms-list .room-card{max-width:none}#chat-messages.uol-chat{min-height:230px;height:46vh}}
