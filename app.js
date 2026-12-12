@@ -301,7 +301,6 @@ async function uploadWallpaper(event) {
 }
 const validColor = value => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : null;
 const visualPremium = () => isPremium;
-const isPublicChat = room => ['Global','NacionalBR'].includes(room.id);
 const isSubjectRoom = room => !String(room.cidade || '').trim() && String(room.id || '').startsWith('public:assunto_');
 
 function make(tag, className, value) {
