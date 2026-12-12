@@ -34,6 +34,8 @@ const nav = panels.map(panel => {
 const filters = ['todas', 'cidade', 'assunto', 'minhas'].map(value => {
   const node = new FakeNode('button'); node.dataset.roomFilter = value; return node;
 });
+// Browser API stub for the optional YouTube panel in the fake DOM.
+globalThis.MutationObserver = class { observe() {} disconnect() {} };
 globalThis.document = {
   hidden: false,
   body: {
