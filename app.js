@@ -379,6 +379,7 @@ function showView(view) {
     roomExpiryRefreshTimer = setInterval(() => { if (!document.hidden) void loadRooms(); }, 60000);
     roomCountdownTicker = setInterval(updateRoomCountdowns, 1000);
   }
+  if (view === 'mundial') void loadWorldPreview();
   if (view === 'deck') void discoveries?.openDeck();
   if (view === 'conexoes') void discoveries?.openConnections();
   if (view === 'conversas') void directFeature?.openInbox();
@@ -443,6 +444,7 @@ function updatePlanPresentation() {
     ? (isPremium ? '👑 Premium · TESTE' : '♡ Free · TESTE')
     : (!planVerified ? 'Plano indisponível' : (isPremium ? '👑 Premium' : '♡ Free'));
   $('test-plan-control').hidden = !testAllowed;
+  $('profile-test-tools').hidden = !testAllowed;
   $('preview-plan-note').hidden = !testing;
   $('preview-plan-description').textContent = testing
     ? `Modo ${isPremium ? 'Premium' : 'Free'} de TESTE ativo. As permissões são aplicadas de verdade nesta conta, enquanto a assinatura original permanece ${realLabel}. Você pode alternar novamente ou restaurar o plano original.`
@@ -465,8 +467,34 @@ function updatePlanPresentation() {
   $('rooms-create').disabled = !planVerified || !isPremium;
   $('rooms-create').title = isPremium ? 'Criar sala' : 'É necessário Premium para criar sala';
   if (isRoomList(currentView)) renderRooms();
+  if(currentView==='mundial')void loadWorldPreview();
 }
 
+// Only authorized room records, never fabricated presence, messages or metrics.
+let worldPreviewRequest=0;
+async function loadWorldPreview(){
+ const request=++worldPreviewRequest,status=$('world-rooms-status'),list=$('world-rooms-preview'),summary=$('world-country-summary');
+ if(!status||!list||!summary)return;
+ list.replaceChildren();summary.replaceChildren();summary.hidden=true;
+ if(!planVerified||!isPremium){status.textContent='Salas internacionais são um recurso Premium. O Chat Mundial também está disponível no Free, conforme seu limite diário.';return;}
+ status.textContent='Consultando salas disponíveis…';
+ try{
+   const params=new URLSearchParams({select:'id,nome,cidade,expira_em',id:'like.public:cidade_*',cidade:'like.INT:*',order:'created_at.desc',limit:'12'});
+   const rows=await api.authenticated('/rest/v1/salas?'+params);
+   if(request!==worldPreviewRequest||currentView!=='mundial'||!planVerified||!isPremium)return;
+   if(!Array.isArray(rows))throw Error('Consulta inválida');
+   const active=rows.filter(r=>internationalRoom(r)&&(!r.expira_em||Date.parse(r.expira_em)>Date.now()));
+   const countries=new Map();
+   for(const room of active){const loc=internationalRoom(room);countries.set(loc.code,loc);}
+   if(countries.size){summary.append(make('span','world-country-label','Países nas salas recentes:'));for(const loc of countries.values())summary.append(make('span','world-country-chip',loc.flag+' '+loc.name));summary.hidden=false;}
+   for(const room of active.slice(0,4)){
+     const loc=internationalRoom(room),card=make('article','world-room-card');
+     card.append(make('span','world-room-flag',loc.flag),make('h3',null,room.nome||'Sala sem nome'),make('p',null,loc.city+' · '+loc.language));
+     const btn=make('button','outline-action','Ver salas');btn.type='button';btn.addEventListener('click',()=>showView('internacionais'));card.append(btn);list.append(card);
+   }
+   status.textContent=active.length?'Salas recentes disponíveis no momento da consulta.':'Nenhuma sala internacional ativa encontrada. Você pode criar uma sala.';
+ }catch{if(request===worldPreviewRequest&&currentView==='mundial')status.textContent='Não foi possível consultar as salas agora. Abra a lista completa para tentar novamente.';}
+}
 function appendRoom(room) {
   const card = make('article', 'room-card');
   const byCity = Boolean(room.cidade?.trim());

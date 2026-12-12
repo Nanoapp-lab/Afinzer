@@ -7,7 +7,11 @@ export async function getMusicTracks(api,ids){if(!ids.length)return new Map();tr
 export function renderMusicTrack(target,t,{compact=false}={}){
  target.replaceChildren();target.hidden=true;if(!validMedia(t))return;
  const line=document.createElement('span');line.className='afinzer-music-track';
- line.textContent=(compact?'♫ ':t.kind==='video'?'▶ Assistindo agora: ':'♫ Reproduzindo agora: ')+t.title+(t.artist?' — '+t.artist:'')+' · '+musicLabel(t);
+ if(target.id==='profile-current-media'){
+  for(const [cls,value] of [['soundtrack-live-label',t.kind==='video'?'▶ Assistindo agora':'♫ Reproduzindo agora'],['soundtrack-title',t.title],['soundtrack-artist',t.artist||''],['soundtrack-source',musicLabel(t)]]){
+   if(!value)continue;const el=document.createElement('span');el.className=cls;el.textContent=value;line.append(el);
+  }
+ }else{line.textContent=(compact?'♫ ':t.kind==='video'?'▶ Assistindo agora: ':'♫ Reproduzindo agora: ')+t.title+(t.artist?' — '+t.artist:'')+' · '+musicLabel(t);}
  target.append(line);target.hidden=false;
  setTimeout(()=>{if(line.parentNode===target){target.replaceChildren();target.hidden=true;}},Math.max(0,Date.parse(t.expires_at)-Date.now()));
 }
