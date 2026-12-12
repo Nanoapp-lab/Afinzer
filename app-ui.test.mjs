@@ -436,6 +436,8 @@ await flush();
 assert.equal(planSwitches.at(-1), 'free', 'Selecionar Free chama RPC de troca efetiva');
 assert.equal(reloads, 1, 'Após trocar o plano, a área interna recarrega para aplicar permissões');
 await initWebApp(api);
+// Reload preserves the current hash. Explicitly open Deck before checking its Free controls.
+nav.find(node=>node.dataset.view==='deck').fire('click');
 await flush();
 assert.equal(find($('deck-card-area'), node => node.tag === 'button' && node.textContent === '💬 Conversar'), null, 'Free não exibe chamada direta Premium');
 nav.find(node => node.dataset.view === 'conversas').fire('click');
