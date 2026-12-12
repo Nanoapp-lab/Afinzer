@@ -91,3 +91,11 @@ body:not(.premium-wallpaper-active){background:radial-gradient(ellipse at 94% 13
 
 .soundtrack-settings{background:#231032;color:#f1d8ff;font-family:inherit;cursor:pointer}.soundtrack-settings:hover{background:#57236e}
 @media(min-width:701px){.app-layout{row-gap:0}}
+
+/* Links legais compactos no perfil; central pública e rodapé preservados. */
+.privacy-profile-card.privacy-profile-compact{padding:12px 16px;margin:14px 0;background:#23142e99;border-radius:12px;box-shadow:none}
+.privacy-profile-compact h2{font-size:.95rem;margin:0 0 8px;color:#e4c9f1}
+.profile-legal-links{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;font-size:.78rem;line-height:1.5}
+.profile-legal-links a{color:#d7b9e8;text-decoration:underline;text-underline-offset:3px;padding:3px 0}
+.profile-legal-links a:hover,.profile-legal-links a:focus-visible{color:#fff}
+@media(max-width:700px){.profile-legal-links a{padding:7px 0}}

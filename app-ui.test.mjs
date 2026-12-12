@@ -1,3 +1,4 @@
+let remoteWallpaper=null;
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { initWebApp } from './app.js';
@@ -101,6 +102,8 @@ const api = {
       hobbies: ['Música', 'Fotografia'], idiomas: ['Português', 'Inglês'],
       fotos_perfil: ['https://bzjwgvnyfunlwxfzbbbc.supabase.co/storage/v1/object/public/fotos/teste.jpg', null, null, null, null, null]
     }];
+    if (path.includes('/rpc/afinzer_fundo_obter')) return remoteWallpaper;
+    if (path.includes('/rpc/afinzer_fundo_salvar')) {if(!premiumActive)throw Error('Premium necessário');remoteWallpaper=JSON.parse(opts.body).p_fundo;return remoteWallpaper;}
     if (path.includes('/rpc/meu_premium_ativo')) return premiumActive;
     if (path.includes('/rpc/meu_plano_teste')) return {
       autorizado: testAuthorized, modo: testMode, premium_real: originalPremium,
@@ -430,6 +433,9 @@ assert.ok(aurora, 'Há fundos de tela predefinidos para Premium');
 aurora.fire('click');
 assert.equal(bodyClasses.has('premium-wallpaper-active'), true, 'Fundo premium aparece no site');
 assert.equal(JSON.parse(savedPrefs.get(`afinzer-wallpaper-v1:${uid}`)).id, 'aurora', 'Fundo persiste por conta no navegador');
+await flush();
+assert.equal(remoteWallpaper,'aurora','Tema sincronizado na conta');
+
 assert.equal($('preview-plan-note').hidden, true, 'Plano original não exibe aviso de teste');
 $('preview-plan').fire('change', { target: { value: 'free' } });
 await flush();

@@ -146,7 +146,15 @@ const WALLPAPER_PRESETS = [
   { id: 'crepusculo', name: 'Crepúsculo', css: 'linear-gradient(140deg,#211042 0%,#68395d 48%,#8e5339 100%)' }
 ];
 const wallpaperKey = () => `afinzer-wallpaper-v1:${api?.user?.id}`;
+let wallpaperMemory=null;
+let wallpaperRevision=0;
+let wallpaperSync=Promise.resolve();
+function cacheWallpaper(choice){
+ wallpaperMemory={key:wallpaperKey(),choice};
+ try{window.localStorage.setItem(wallpaperKey(),JSON.stringify(choice));return true;}catch{return false;}
+}
 function readWallpaper() {
+  if(wallpaperMemory?.key===wallpaperKey())return wallpaperMemory.choice;
   try {
     const raw = window.localStorage?.getItem(wallpaperKey());
     const stored = raw ? JSON.parse(raw) : null;
@@ -182,17 +190,46 @@ function renderWallpaperOptions() {
     target.append(button);
   }
 }
-function saveWallpaper(choice) {
-  if (!planVerified || !isPremium) return;
-  try {
-    window.localStorage.setItem(wallpaperKey(), JSON.stringify(choice));
-    applyWallpaper();
-    renderWallpaperOptions();
-    $('wallpaper-feedback').textContent = choice.type === 'photo'
-      ? 'Sua foto foi aplicada neste navegador.' : 'Fundo atualizado! A escolha fica salva neste navegador.';
-  } catch {
-    $('wallpaper-feedback').textContent = 'Não foi possível salvar o fundo neste navegador. Verifique o espaço disponível ou as configurações de privacidade.';
+function syncPreset(choice,revision){
+ const key=wallpaperKey();
+ wallpaperSync=wallpaperSync.catch(()=>{}).then(async()=>{
+   if(key!==wallpaperKey()||!planVerified||!isPremium)return;
+   try{
+     const result=await rpc('afinzer_fundo_salvar',{p_fundo:choice.id});
+     if(result!==choice.id)throw Error('Fundo não confirmado');
+     if(key===wallpaperKey()&&revision===wallpaperRevision){cacheWallpaper({type:'preset',id:choice.id});$('wallpaper-feedback').textContent='Salvo na sua conta. Seu fundo volta automaticamente ao entrar.';}
+   }catch{if(key===wallpaperKey()&&revision===wallpaperRevision)$('wallpaper-feedback').textContent='Fundo aplicado. Não foi possível sincronizar a conta agora; tentaremos na próxima entrada.';}
+ });
+ return wallpaperSync;
+}
+async function restoreAccountWallpaper(){
+ if(!planVerified||!isPremium)return;
+ const key=wallpaperKey(),revision=wallpaperRevision,local=readWallpaper();
+ // Fotos pessoais permanecem somente no dispositivo, inclusive as já cadastradas.
+ if(local.type==='photo')return;
+ if(local.pending){await syncPreset(local,revision);return;}
+ try{
+  const remote=await rpc('afinzer_fundo_obter');
+  if(key!==wallpaperKey()||revision!==wallpaperRevision||!planVerified||!isPremium)return;
+  if(typeof remote==='string'&&WALLPAPER_PRESETS.some(item=>item.id===remote)){
+    cacheWallpaper({type:'preset',id:remote});applyWallpaper();
+  }else if(remote===null&&local.id!=='default'){
+    const choice={type:'preset',id:local.id,pending:true};
+    cacheWallpaper(choice);await syncPreset(choice,revision);
   }
+ }catch{/* O fundo local continua disponível. */}
+}
+function saveWallpaper(choice) {
+ if(!planVerified||!isPremium)return;
+ const revision=++wallpaperRevision;
+ const saved=cacheWallpaper(choice.type==='preset'?{...choice,pending:true}:choice);
+ applyWallpaper();renderWallpaperOptions();
+ if(choice.type==='photo'){
+  $('wallpaper-feedback').textContent=saved?'Foto salva neste navegador. Será restaurada quando você entrar novamente.':'Foto aplicada, mas o navegador não permitiu salvá-la. Ela poderá desaparecer ao fechar a página.';
+ }else{
+  $('wallpaper-feedback').textContent='Salvando na sua conta…';
+  void syncPreset(choice,revision);
+ }
 }
 function openWallpaperPicker() {
   if (!planVerified || !isPremium) return;
@@ -445,6 +482,7 @@ async function loadPlan() {
   }
   updatePlanPresentation();
   applyWallpaper();
+  await restoreAccountWallpaper();
   renderOwnProfile();
 }
 function updatePlanPresentation() {
